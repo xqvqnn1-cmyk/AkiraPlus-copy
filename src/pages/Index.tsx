@@ -1,13 +1,19 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import HeroBanner from "@/components/HeroBanner";
+import AnimeRow from "@/components/AnimeRow";
+import Footer from "@/components/Footer";
+import { trendingAnime, newReleases, completedAnime } from "@/data/animeData";
 
 const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <main className="min-h-screen bg-background">
+      <HeroBanner />
+      <div className="-mt-16 relative z-10">
+        <AnimeRow title="🔥 Trending Now" anime={trendingAnime} />
+        <AnimeRow title="✨ New Releases" anime={newReleases} />
+        <AnimeRow title="🏆 Completed Series" anime={completedAnime} />
       </div>
-    </div>
+      <Footer />
+    </main>
   );
 };
 
