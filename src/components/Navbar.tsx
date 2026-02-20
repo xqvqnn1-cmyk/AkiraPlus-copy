@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Menu, X, User, LogOut } from "lucide-react";
+import { Search, Menu, X, User, LogOut, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -16,6 +17,7 @@ const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const { isAdmin } = useIsAdmin();
 
   const handleSignOut = async () => {
     await signOut();
@@ -59,6 +61,11 @@ const Navbar = () => {
           </button>
           {user ? (
             <div className="hidden sm:flex items-center gap-2">
+              {isAdmin && (
+                <Link to="/admin" className="p-2 rounded-lg text-primary hover:bg-secondary transition-colors" title="Admin Dashboard">
+                  <Shield size={18} />
+                </Link>
+              )}
               <span className="text-xs text-muted-foreground truncate max-w-[120px]">{user.email}</span>
               <button
                 onClick={handleSignOut}

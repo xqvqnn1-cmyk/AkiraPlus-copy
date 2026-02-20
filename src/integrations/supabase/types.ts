@@ -14,6 +14,142 @@ export type Database = {
   }
   public: {
     Tables: {
+      anime_episodes: {
+        Row: {
+          created_at: string
+          description: string | null
+          duration_minutes: number | null
+          episode_number: number
+          id: string
+          release_date: string | null
+          season_id: string
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+          video_path: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number | null
+          episode_number?: number
+          id?: string
+          release_date?: string | null
+          season_id: string
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+          video_path?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number | null
+          episode_number?: number
+          id?: string
+          release_date?: string | null
+          season_id?: string
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+          video_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anime_episodes_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "anime_seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anime_seasons: {
+        Row: {
+          anime_id: string
+          created_at: string
+          id: string
+          season_number: number
+          title: string | null
+        }
+        Insert: {
+          anime_id: string
+          created_at?: string
+          id?: string
+          season_number?: number
+          title?: string | null
+        }
+        Update: {
+          anime_id?: string
+          created_at?: string
+          id?: string
+          season_number?: number
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anime_seasons_anime_id_fkey"
+            columns: ["anime_id"]
+            isOneToOne: false
+            referencedRelation: "anime_series"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anime_series: {
+        Row: {
+          created_at: string
+          description: string | null
+          genres: string[] | null
+          id: string
+          japanese_title: string | null
+          languages: string[] | null
+          poster_url: string | null
+          rating: string | null
+          score: number | null
+          slug: string
+          status: string | null
+          studio: string | null
+          title: string
+          updated_at: string
+          year: number | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          genres?: string[] | null
+          id?: string
+          japanese_title?: string | null
+          languages?: string[] | null
+          poster_url?: string | null
+          rating?: string | null
+          score?: number | null
+          slug: string
+          status?: string | null
+          studio?: string | null
+          title: string
+          updated_at?: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          genres?: string[] | null
+          id?: string
+          japanese_title?: string | null
+          languages?: string[] | null
+          poster_url?: string | null
+          rating?: string | null
+          score?: number | null
+          slug?: string
+          status?: string | null
+          studio?: string | null
+          title?: string
+          updated_at?: string
+          year?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
