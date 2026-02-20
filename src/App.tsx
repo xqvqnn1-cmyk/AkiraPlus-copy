@@ -3,7 +3,13 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Navbar from "./components/Navbar";
 import Index from "./pages/Index";
+import AnimePage from "./pages/AnimePage";
+import WatchPage from "./pages/WatchPage";
+import BrowsePage from "./pages/BrowsePage";
+import LoginPage from "./pages/LoginPage";
+import WatchlistPage from "./pages/WatchlistPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -14,9 +20,14 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <Navbar />
         <Routes>
           <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="/anime/:id" element={<AnimePage />} />
+          <Route path="/watch/:animeId/:seasonId/:episodeId" element={<WatchPage />} />
+          <Route path="/browse" element={<BrowsePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/watchlist" element={<WatchlistPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
