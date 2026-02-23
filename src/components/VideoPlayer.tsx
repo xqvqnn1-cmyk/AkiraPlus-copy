@@ -10,7 +10,7 @@ interface VideoPlayerProps {
   episodeTitle: string;
   episodeNumber: number;
   animeId: string;
-  thumbnail: string;
+  thumbnail?: string;
 }
 
 const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeId, thumbnail }: VideoPlayerProps) => {
