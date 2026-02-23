@@ -1,15 +1,40 @@
-import { useParams, Link } from "react-router-dom";
-import { Star, Play, Plus, Calendar, Clock, Globe, Shield } from "lucide-react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { Star, Play, Plus, Check, Calendar, Clock, Globe, Shield, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { getAnimeById } from "@/data/animeData";
 import EpisodeList from "@/components/EpisodeList";
 import Footer from "@/components/Footer";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useWatchlist } from "@/hooks/useWatchlist";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 const AnimePage = () => {
   const { id } = useParams<{ id: string }>();
   const anime = getAnimeById(id || "");
   const [activeSeason, setActiveSeason] = useState(0);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
+
+  // Look up the DB UUID for this anime by slug
+  const { data: dbAnime } = useQuery({
+    queryKey: ["anime_by_slug", id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("anime_series")
+        .select("id")
+        .eq("slug", id!)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const dbAnimeId = dbAnime?.id;
+  const inList = dbAnimeId ? isInWatchlist(dbAnimeId) : false;
 
   if (!anime) {
     return (
@@ -93,9 +118,44 @@ const AnimePage = () => {
                 <Play size={18} fill="currentColor" />
                 Start Watching
               </Link>
-              <button className="flex items-center gap-2 px-6 py-3 rounded-xl bg-secondary text-secondary-foreground font-semibold hover:bg-secondary/80 transition-colors">
-                <Plus size={18} />
-                Add to List
+              <button
+                onClick={() => {
+                  if (!user) {
+                    toast.error("Please log in to add to your watchlist");
+                    navigate("/login");
+                    return;
+                  }
+                  if (!dbAnimeId) {
+                    toast.error("Anime not found in database");
+                    return;
+                  }
+                  if (inList) {
+                    removeFromWatchlist.mutate(dbAnimeId, {
+                      onSuccess: () => toast.success("Removed from watchlist"),
+                      onError: (e) => toast.error(e.message),
+                    });
+                  } else {
+                    addToWatchlist.mutate(dbAnimeId, {
+                      onSuccess: () => toast.success("Added to watchlist!"),
+                      onError: (e) => toast.error(e.message),
+                    });
+                  }
+                }}
+                disabled={addToWatchlist.isPending || removeFromWatchlist.isPending}
+                className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition-colors ${
+                  inList
+                    ? "bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
+                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                }`}
+              >
+                {addToWatchlist.isPending || removeFromWatchlist.isPending ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : inList ? (
+                  <Check size={18} />
+                ) : (
+                  <Plus size={18} />
+                )}
+                {inList ? "In Watchlist" : "Add to List"}
               </button>
             </div>
           </div>
