@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Plus, Trash2, Edit, Upload, Film, Tv, LayoutDashboard,
-  ChevronRight, X, Save, Loader2,
+  ChevronRight, X, Save, Loader2, ImagePlus,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -86,6 +86,9 @@ const AnimeManager = () => {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [posterPreview, setPosterPreview] = useState<string | null>(null);
+  const [uploadingPoster, setUploadingPoster] = useState(false);
   const [form, setForm] = useState({
     title: "", japanese_title: "", slug: "", description: "",
     genres: "", rating: "TV-PG", score: "0", year: String(new Date().getFullYear()),
@@ -104,9 +107,26 @@ const AnimeManager = () => {
     },
   });
 
+  const uploadPoster = async (): Promise<string | null> => {
+    if (!posterFile) return null;
+    setUploadingPoster(true);
+    const ext = posterFile.name.split(".").pop();
+    const filePath = `posters/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const { error } = await supabase.storage.from("thumbnails").upload(filePath, posterFile, { upsert: true });
+    setUploadingPoster(false);
+    if (error) throw error;
+    const { data: urlData } = supabase.storage.from("thumbnails").getPublicUrl(filePath);
+    return urlData.publicUrl;
+  };
+
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const payload = {
+      let poster_url: string | null | undefined = undefined;
+      if (posterFile) {
+        poster_url = await uploadPoster();
+      }
+
+      const payload: any = {
         title: form.title,
         japanese_title: form.japanese_title || null,
         slug: form.slug || form.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""),
@@ -119,6 +139,7 @@ const AnimeManager = () => {
         studio: form.studio || null,
         languages: form.languages.split(",").map((l) => l.trim()).filter(Boolean),
       };
+      if (poster_url !== undefined) payload.poster_url = poster_url;
 
       if (editId) {
         const { error } = await supabase.from("anime_series").update(payload).eq("id", editId);
@@ -151,6 +172,8 @@ const AnimeManager = () => {
   const resetForm = () => {
     setShowForm(false);
     setEditId(null);
+    setPosterFile(null);
+    setPosterPreview(null);
     setForm({
       title: "", japanese_title: "", slug: "", description: "",
       genres: "", rating: "TV-PG", score: "0", year: String(new Date().getFullYear()),
@@ -173,7 +196,16 @@ const AnimeManager = () => {
       studio: anime.studio || "",
       languages: (anime.languages || []).join(", "),
     });
+    setPosterFile(null);
+    setPosterPreview(anime.poster_url || null);
     setShowForm(true);
+  };
+
+  const handlePosterSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPosterFile(file);
+    setPosterPreview(URL.createObjectURL(file));
   };
 
   return (
@@ -243,6 +275,31 @@ const AnimeManager = () => {
               </select>
             </div>
           </div>
+          {/* Poster Upload */}
+          <div className="mt-4">
+            <label className="text-xs text-muted-foreground mb-1 block">Poster Image</label>
+            <div className="flex items-start gap-4">
+              {posterPreview ? (
+                <div className="relative w-24 h-36 rounded-lg overflow-hidden border border-border flex-shrink-0">
+                  <img src={posterPreview} alt="Poster preview" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => { setPosterFile(null); setPosterPreview(null); }}
+                    className="absolute top-1 right-1 p-0.5 rounded-full bg-background/80 text-foreground hover:bg-background"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center w-24 h-36 rounded-lg border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-colors flex-shrink-0">
+                  <ImagePlus size={20} className="text-muted-foreground mb-1" />
+                  <span className="text-[10px] text-muted-foreground">Upload</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={handlePosterSelect} />
+                </label>
+              )}
+              {uploadingPoster && <Loader2 size={16} className="animate-spin text-primary mt-2" />}
+            </div>
+          </div>
           <div className="mt-4">
             <label className="text-xs text-muted-foreground mb-1 block">Description</label>
             <textarea
@@ -255,7 +312,7 @@ const AnimeManager = () => {
           <div className="flex gap-3 mt-6">
             <button
               onClick={() => saveMutation.mutate()}
-              disabled={!form.title || saveMutation.isPending}
+              disabled={!form.title || saveMutation.isPending || uploadingPoster}
               className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {saveMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
@@ -277,6 +334,13 @@ const AnimeManager = () => {
         <div className="flex flex-col gap-3">
           {animeList.map((anime) => (
             <div key={anime.id} className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border">
+              {anime.poster_url ? (
+                <img src={anime.poster_url} alt={anime.title} className="w-10 h-14 rounded-md object-cover flex-shrink-0" />
+              ) : (
+                <div className="w-10 h-14 rounded-md bg-secondary flex items-center justify-center flex-shrink-0">
+                  <ImagePlus size={14} className="text-muted-foreground" />
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-foreground text-sm">{anime.title}</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
