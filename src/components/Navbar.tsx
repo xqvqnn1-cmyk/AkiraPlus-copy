@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Menu, X, User, LogOut, Shield } from "lucide-react";
+import { Search, Menu, X, User, LogOut, Shield, Star, Play } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { supabase } from "@/integrations/supabase/client";
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -14,6 +15,10 @@ const navLinks = [
 const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -23,6 +28,33 @@ const Navbar = () => {
     await signOut();
     navigate("/");
   };
+
+  // Debounced search
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(async () => {
+      setSearching(true);
+      const { data } = await supabase
+        .from("anime_series")
+        .select("id, title, slug, poster_url, score, genres, year")
+        .ilike("title", `%${searchQuery.trim()}%`)
+        .limit(6);
+      setSearchResults(data || []);
+      setSearching(false);
+    }, 300);
+    return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
+  }, [searchQuery]);
+
+  // Close search on navigation
+  useEffect(() => {
+    setSearchOpen(false);
+    setSearchQuery("");
+    setSearchResults([]);
+  }, [location.pathname]);
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass">
@@ -106,10 +138,53 @@ const Navbar = () => {
                 <input
                   autoFocus
                   type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search anime..."
                   className="w-full bg-secondary rounded-lg pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/50"
                 />
               </div>
+
+              {/* Search Results Dropdown */}
+              {searchQuery.trim() && (
+                <div className="mt-2 rounded-xl bg-card border border-border overflow-hidden shadow-lg">
+                  {searching ? (
+                    <div className="px-4 py-6 text-center text-sm text-muted-foreground">Searching...</div>
+                  ) : searchResults.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-sm text-muted-foreground">No results found</div>
+                  ) : (
+                    <div className="flex flex-col">
+                      {searchResults.map((anime) => (
+                        <Link
+                          key={anime.id}
+                          to={`/anime/${anime.slug}`}
+                          className="flex items-center gap-3 px-4 py-3 hover:bg-secondary transition-colors"
+                        >
+                          {anime.poster_url ? (
+                            <img src={anime.poster_url} alt={anime.title} className="w-10 h-14 rounded-md object-cover flex-shrink-0" />
+                          ) : (
+                            <div className="w-10 h-14 rounded-md bg-secondary flex items-center justify-center flex-shrink-0">
+                              <Play size={12} className="text-muted-foreground" />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-foreground line-clamp-1">{anime.title}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {(anime.genres || []).slice(0, 2).join(" · ")}{anime.year ? ` · ${anime.year}` : ""}
+                            </p>
+                          </div>
+                          {anime.score && (
+                            <div className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                              <Star size={10} className="text-primary fill-primary" />
+                              {anime.score}
+                            </div>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </motion.div>
         )}
