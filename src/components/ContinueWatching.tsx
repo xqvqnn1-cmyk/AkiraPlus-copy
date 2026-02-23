@@ -1,0 +1,167 @@
+import { Link } from "react-router-dom";
+import { Play, ChevronRight } from "lucide-react";
+import { motion } from "framer-motion";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
+import { Progress } from "@/components/ui/progress";
+
+interface WatchHistoryItem {
+  anime_id: string;
+  season_id: string;
+  episode_id: string;
+  progress_seconds: number;
+  duration_seconds: number;
+  watched_at: string;
+  anime_title: string;
+  anime_poster: string | null;
+  anime_slug: string;
+  episode_title: string;
+  episode_number: number;
+  season_number: number;
+}
+
+const ContinueWatching = () => {
+  const { user } = useAuth();
+
+  const { data: items = [], isLoading } = useQuery({
+    queryKey: ["continue_watching", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+
+      // Get latest watch history per anime (most recent episode)
+      const { data: history, error } = await supabase
+        .from("watch_history")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("watched_at", { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+      if (!history || history.length === 0) return [];
+
+      // Deduplicate by anime_id (keep most recent)
+      const seen = new Set<string>();
+      const unique = history.filter((h) => {
+        if (seen.has(h.anime_id)) return false;
+        seen.add(h.anime_id);
+        return true;
+      });
+
+      // Fetch anime + episode details
+      const animeIds = unique.map((h) => h.anime_id);
+      const episodeIds = unique.map((h) => h.episode_id);
+      const seasonIds = unique.map((h) => h.season_id);
+
+      const [animeRes, episodeRes, seasonRes] = await Promise.all([
+        supabase.from("anime_series").select("id, title, poster_url, slug").in("id", animeIds),
+        supabase.from("anime_episodes").select("id, title, episode_number").in("id", episodeIds),
+        supabase.from("anime_seasons").select("id, season_number").in("id", seasonIds),
+      ]);
+
+      const animeMap = Object.fromEntries((animeRes.data || []).map((a) => [a.id, a]));
+      const episodeMap = Object.fromEntries((episodeRes.data || []).map((e) => [e.id, e]));
+      const seasonMap = Object.fromEntries((seasonRes.data || []).map((s) => [s.id, s]));
+
+      return unique
+        .map((h): WatchHistoryItem | null => {
+          const anime = animeMap[h.anime_id];
+          const episode = episodeMap[h.episode_id];
+          const season = seasonMap[h.season_id];
+          if (!anime) return null;
+          return {
+            anime_id: h.anime_id,
+            season_id: h.season_id,
+            episode_id: h.episode_id,
+            progress_seconds: h.progress_seconds,
+            duration_seconds: h.duration_seconds,
+            watched_at: h.watched_at,
+            anime_title: anime.title,
+            anime_poster: anime.poster_url,
+            anime_slug: anime.slug,
+            episode_title: episode?.title || "Unknown Episode",
+            episode_number: episode?.episode_number || 1,
+            season_number: season?.season_number || 1,
+          };
+        })
+        .filter(Boolean) as WatchHistoryItem[];
+    },
+    enabled: !!user,
+  });
+
+  if (!user || isLoading || items.length === 0) return null;
+
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    return `${m}m`;
+  };
+
+  return (
+    <section className="py-8">
+      <div className="container mx-auto px-4">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="font-display text-xl md:text-2xl font-bold text-foreground">
+            ▶️ Continue Watching
+          </h2>
+          <button className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 transition-colors font-medium">
+            View All <ChevronRight size={16} />
+          </button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {items.slice(0, 8).map((item, i) => {
+            const progress = item.duration_seconds > 0
+              ? Math.round((item.progress_seconds / item.duration_seconds) * 100)
+              : 0;
+
+            return (
+              <motion.div
+                key={item.anime_id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05, duration: 0.4 }}
+              >
+                <Link
+                  to={`/anime/${item.anime_slug}`}
+                  className="group flex gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors"
+                >
+                  <div className="relative w-16 h-22 flex-shrink-0 rounded-lg overflow-hidden">
+                    {item.anime_poster ? (
+                      <img
+                        src={item.anime_poster}
+                        alt={item.anime_title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-secondary flex items-center justify-center">
+                        <Play size={16} className="text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 flex items-center justify-center bg-background/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Play size={18} className="text-primary fill-primary" />
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0 flex flex-col justify-center">
+                    <h3 className="font-semibold text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                      {item.anime_title}
+                    </h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      S{item.season_number} · E{item.episode_number}
+                    </p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <Progress value={progress} className="h-1.5 flex-1" />
+                      <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                        {formatTime(item.progress_seconds)} / {formatTime(item.duration_seconds)}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default ContinueWatching;
