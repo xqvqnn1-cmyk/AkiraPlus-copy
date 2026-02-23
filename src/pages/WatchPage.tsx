@@ -1,11 +1,80 @@
 import { useParams } from "react-router-dom";
-import { getAnimeById } from "@/data/animeData";
+import { Loader2, Play } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 
 const WatchPage = () => {
   const { animeId, seasonId, episodeId } = useParams();
-  const anime = getAnimeById(animeId || "");
+
+  // Fetch anime by slug
+  const { data: anime, isLoading: animeLoading } = useQuery({
+    queryKey: ["watch_anime", animeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("anime_series")
+        .select("*")
+        .eq("slug", animeId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!animeId,
+  });
+
+  // Fetch season
+  const { data: season } = useQuery({
+    queryKey: ["watch_season", seasonId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("anime_seasons")
+        .select("*")
+        .eq("id", seasonId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!seasonId,
+  });
+
+  // Fetch episodes for this season
+  const { data: episodes = [] } = useQuery({
+    queryKey: ["watch_episodes", seasonId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("anime_episodes")
+        .select("*")
+        .eq("season_id", seasonId!)
+        .order("episode_number");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!seasonId,
+  });
+
+  // Fetch current episode
+  const { data: episode } = useQuery({
+    queryKey: ["watch_episode", episodeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("anime_episodes")
+        .select("*")
+        .eq("id", episodeId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!episodeId,
+  });
+
+  if (animeLoading) {
+    return (
+      <main className="min-h-screen bg-background pt-20 flex items-center justify-center">
+        <Loader2 className="animate-spin text-primary" size={32} />
+      </main>
+    );
+  }
 
   if (!anime) {
     return (
@@ -15,9 +84,6 @@ const WatchPage = () => {
     );
   }
 
-  const season = anime.seasons.find((s) => s.id === seasonId) || anime.seasons[0];
-  const episode = season.episodes.find((e) => e.id === episodeId) || season.episodes[0];
-
   return (
     <main className="min-h-screen bg-background pt-16">
       <div className="container mx-auto px-4 py-6">
@@ -26,21 +92,23 @@ const WatchPage = () => {
           <div className="lg:col-span-2">
             <VideoPlayer
               animeTitle={anime.title}
-              episodeTitle={episode.title}
-              episodeNumber={episode.number}
+              episodeTitle={episode?.title || "Episode"}
+              episodeNumber={episode?.episode_number || 1}
               animeId={anime.id}
-              thumbnail={episode.thumbnail}
+              thumbnail={episode?.thumbnail_url || anime.poster_url || undefined}
             />
             <div className="mt-6">
               <h1 className="font-display text-xl font-bold text-foreground">
                 {anime.title}
               </h1>
               <p className="text-sm text-primary font-medium mt-1">
-                Season {season.number} · Episode {episode.number}
+                {season ? `Season ${season.season_number} · ` : ""}Episode {episode?.episode_number || 1}
               </p>
-              <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
-                {episode.description}
-              </p>
+              {episode?.description && (
+                <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
+                  {episode.description}
+                </p>
+              )}
             </div>
           </div>
 
@@ -49,10 +117,10 @@ const WatchPage = () => {
             <h3 className="font-display text-lg font-bold text-foreground mb-4">Up Next</h3>
             <div className="max-h-[70vh] overflow-y-auto scrollbar-hide">
               <EpisodeList
-                episodes={season.episodes}
-                animeId={anime.id}
-                seasonId={season.id}
-                currentEpisodeId={episode.id}
+                episodes={episodes}
+                animeSlug={anime.slug}
+                seasonId={seasonId || ""}
+                currentEpisodeId={episodeId}
               />
             </div>
           </div>
