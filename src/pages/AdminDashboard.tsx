@@ -1,10 +1,11 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Trash2, Edit, Upload, Film, Tv, LayoutDashboard,
-  X, Save, Loader2, ImagePlus, ChevronDown, Play, Clock,
-  Hash, FileText, Video, Image as ImageIcon, Check,
+  X, Save, Loader2, ImagePlus, Play, Clock,
+  Video, Image as ImageIcon, Search, ChevronRight,
+  Layers, Calendar, Star, Globe,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -48,26 +49,26 @@ const AdminDashboard = () => {
       <div className="container mx-auto px-4 max-w-6xl">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           {/* Header */}
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2.5 rounded-xl bg-primary/10">
-              <LayoutDashboard size={22} className="text-primary" />
+          <div className="flex items-center gap-4 mb-8">
+            <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20">
+              <LayoutDashboard size={24} className="text-primary" />
             </div>
             <div>
               <h1 className="font-display text-2xl font-bold text-foreground">Admin Panel</h1>
-              <p className="text-xs text-muted-foreground">Manage anime, seasons & episodes</p>
+              <p className="text-sm text-muted-foreground">Manage anime, seasons & episodes</p>
             </div>
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 mt-6 mb-8 p-1 bg-secondary/50 rounded-2xl w-fit">
+          <div className="flex gap-1 mb-8 p-1 bg-secondary/50 rounded-2xl w-fit border border-border/50">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   tab === t.id
-                    ? "bg-primary text-primary-foreground shadow-md"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground shadow-lg"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
                 }`}
               >
                 {t.icon}
@@ -94,33 +95,26 @@ const AdminDashboard = () => {
   );
 };
 
-// ─── Shared Input Component ─────────────────────────────────
-const FormInput = ({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
+// ─── Shared Form Components ─────────────────────────────────
+const FormInput = ({ label, icon, ...props }: { label: string; icon?: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) => (
   <div>
-    <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">{label}</label>
-    <input
-      {...props}
-      className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:text-muted-foreground/50"
-    />
-  </div>
-);
-
-const FormSelect = ({ label, children, ...props }: { label: string; children: React.ReactNode } & React.SelectHTMLAttributes<HTMLSelectElement>) => (
-  <div>
-    <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">{label}</label>
-    <select
-      {...props}
-      className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all appearance-none"
-    />
+    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">{label}</label>
+    <div className="relative">
+      {icon && <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{icon}</div>}
+      <input
+        {...props}
+        className={`w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all placeholder:text-muted-foreground/40 ${icon ? "pl-10" : ""}`}
+      />
+    </div>
   </div>
 );
 
 const FormTextarea = ({ label, ...props }: { label: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
   <div>
-    <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">{label}</label>
+    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">{label}</label>
     <textarea
       {...props}
-      className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all resize-none placeholder:text-muted-foreground/50"
+      className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all resize-none placeholder:text-muted-foreground/40"
     />
   </div>
 );
@@ -134,6 +128,7 @@ const AnimeManager = () => {
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [posterPreview, setPosterPreview] = useState<string | null>(null);
   const [uploadingPoster, setUploadingPoster] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const [form, setForm] = useState({
     title: "", japanese_title: "", slug: "", description: "",
     genres: "", rating: "TV-PG", score: "0", year: String(new Date().getFullYear()),
@@ -148,6 +143,11 @@ const AnimeManager = () => {
       return data;
     },
   });
+
+  const filteredAnime = animeList.filter((a) =>
+    a.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (a.studio && a.studio.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
 
   const uploadPoster = async (): Promise<string | null> => {
     if (!posterFile) return null;
@@ -194,7 +194,7 @@ const AnimeManager = () => {
       toast.success(editId ? "Anime updated!" : "Anime created!");
       resetForm();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const deleteMutation = useMutation({
@@ -206,7 +206,7 @@ const AnimeManager = () => {
       queryClient.invalidateQueries({ queryKey: ["admin_anime"] });
       toast.success("Anime deleted!");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const resetForm = () => {
@@ -241,15 +241,29 @@ const AnimeManager = () => {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="font-display text-xl font-bold text-foreground">Anime Series</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{animeList.length} titles</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{animeList.length} titles in library</p>
         </div>
         <button
           onClick={() => { resetForm(); setShowForm(true); }}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity shadow-md"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity shadow-lg"
         >
           <Plus size={16} /> Add Anime
         </button>
       </div>
+
+      {/* Search */}
+      {animeList.length > 0 && (
+        <div className="relative mb-6">
+          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Search anime..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/30 transition-all placeholder:text-muted-foreground/40"
+          />
+        </div>
+      )}
 
       {/* Form */}
       <AnimatePresence>
@@ -260,29 +274,36 @@ const AnimeManager = () => {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="rounded-2xl border border-border bg-card p-6 mb-8">
+            <div className="rounded-2xl border border-primary/20 bg-card p-6 mb-8 shadow-lg">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="font-semibold text-foreground text-lg">{editId ? "Edit Anime" : "New Anime"}</h3>
-                <button onClick={resetForm} className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"><X size={18} /></button>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-primary/10">
+                    {editId ? <Edit size={16} className="text-primary" /> : <Plus size={16} className="text-primary" />}
+                  </div>
+                  <h3 className="font-semibold text-foreground text-lg">{editId ? "Edit Anime" : "New Anime"}</h3>
+                </div>
+                <button onClick={resetForm} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
+                  <X size={18} />
+                </button>
               </div>
 
               <div className="flex gap-6">
                 {/* Poster */}
                 <div className="flex-shrink-0">
                   {posterPreview ? (
-                    <div className="relative w-32 h-44 rounded-xl overflow-hidden border border-border group">
+                    <div className="relative w-36 h-48 rounded-xl overflow-hidden border border-border group shadow-md">
                       <img src={posterPreview} alt="Poster" className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => { setPosterFile(null); setPosterPreview(null); }}
                         className="absolute inset-0 flex items-center justify-center bg-background/60 opacity-0 group-hover:opacity-100 transition-opacity"
                       >
-                        <X size={18} className="text-foreground" />
+                        <X size={20} className="text-foreground" />
                       </button>
                     </div>
                   ) : (
-                    <label className="flex flex-col items-center justify-center w-32 h-44 rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-colors bg-background/50">
-                      <ImagePlus size={24} className="text-muted-foreground mb-2" />
+                    <label className="flex flex-col items-center justify-center w-36 h-48 rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/50">
+                      <ImagePlus size={28} className="text-muted-foreground mb-2" />
                       <span className="text-[10px] text-muted-foreground font-medium">Upload Poster</span>
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -299,30 +320,44 @@ const AnimeManager = () => {
                 <div className="flex-1 space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormInput label="Title *" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Attack on Titan" />
-                    <FormInput label="Japanese Title" type="text" value={form.japanese_title} onChange={(e) => setForm({ ...form, japanese_title: e.target.value })} placeholder="進撃の巨人" />
+                    <FormInput label="Japanese Title" type="text" value={form.japanese_title} onChange={(e) => setForm({ ...form, japanese_title: e.target.value })} placeholder="進撃の巨人" icon={<Globe size={14} />} />
                     <FormInput label="Slug (auto)" type="text" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="auto-generated" />
                     <FormInput label="Studio" type="text" value={form.studio} onChange={(e) => setForm({ ...form, studio: e.target.value })} placeholder="MAPPA" />
-                    <FormInput label="Year" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
-                    <FormInput label="Score (0-10)" type="number" value={form.score} onChange={(e) => setForm({ ...form, score: e.target.value })} />
+                    <FormInput label="Year" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} icon={<Calendar size={14} />} />
+                    <FormInput label="Score (0-10)" type="number" value={form.score} onChange={(e) => setForm({ ...form, score: e.target.value })} icon={<Star size={14} />} />
                     <FormInput label="Genres (comma-sep)" type="text" value={form.genres} onChange={(e) => setForm({ ...form, genres: e.target.value })} placeholder="Action, Fantasy" />
                     <FormInput label="Languages (comma-sep)" type="text" value={form.languages} onChange={(e) => setForm({ ...form, languages: e.target.value })} placeholder="Japanese, English" />
-                    <FormSelect label="Status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                      <option value="Airing">Airing</option>
-                      <option value="Completed">Completed</option>
-                      <option value="Upcoming">Upcoming</option>
-                    </FormSelect>
-                    <FormSelect label="Rating" value={form.rating} onChange={(e) => setForm({ ...form, rating: e.target.value })}>
-                      {["TV-PG", "TV-14", "TV-MA", "G", "PG", "PG-13", "R"].map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </FormSelect>
+                    <div>
+                      <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Status</label>
+                      <select
+                        value={form.status}
+                        onChange={(e) => setForm({ ...form, status: e.target.value })}
+                        className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all"
+                      >
+                        <option value="Airing">Airing</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Upcoming">Upcoming</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Rating</label>
+                      <select
+                        value={form.rating}
+                        onChange={(e) => setForm({ ...form, rating: e.target.value })}
+                        className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all"
+                      >
+                        {["TV-PG", "TV-14", "TV-MA", "G", "PG", "PG-13", "R"].map((r) => (
+                          <option key={r} value={r}>{r}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   <FormTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} placeholder="A brief synopsis..." />
                   <div className="flex gap-3 pt-2">
                     <button
                       onClick={() => saveMutation.mutate()}
                       disabled={!form.title || saveMutation.isPending || uploadingPoster}
-                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shadow-md"
+                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shadow-lg"
                     >
                       {saveMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                       {editId ? "Update" : "Create"}
@@ -341,44 +376,62 @@ const AnimeManager = () => {
       {/* List */}
       {isLoading ? (
         <div className="text-center py-12"><Loader2 className="animate-spin text-primary mx-auto" size={24} /></div>
-      ) : animeList.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl border border-dashed border-border">
+      ) : filteredAnime.length === 0 && !searchTerm ? (
+        <div className="text-center py-16 rounded-2xl border border-dashed border-border bg-card/50">
           <Tv size={40} className="text-muted-foreground mx-auto mb-3" />
           <p className="text-muted-foreground text-sm">No anime added yet</p>
           <button onClick={() => { resetForm(); setShowForm(true); }} className="mt-3 text-primary text-sm font-semibold hover:underline">
             Add your first anime →
           </button>
         </div>
+      ) : filteredAnime.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground text-sm">No results for "{searchTerm}"</div>
       ) : (
         <div className="grid gap-3">
-          {animeList.map((anime) => (
+          {filteredAnime.map((anime) => (
             <motion.div
               key={anime.id}
               layout
-              className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/20 transition-colors group"
+              className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 transition-all group hover:shadow-md"
             >
               {anime.poster_url ? (
-                <img src={anime.poster_url} alt={anime.title} className="w-12 h-16 rounded-lg object-cover flex-shrink-0" />
+                <img src={anime.poster_url} alt={anime.title} className="w-14 h-[72px] rounded-lg object-cover flex-shrink-0 shadow-sm" />
               ) : (
-                <div className="w-12 h-16 rounded-lg bg-secondary flex items-center justify-center flex-shrink-0">
-                  <ImagePlus size={16} className="text-muted-foreground" />
+                <div className="w-14 h-[72px] rounded-lg bg-secondary flex items-center justify-center flex-shrink-0">
+                  <ImagePlus size={18} className="text-muted-foreground" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-foreground text-sm">{anime.title}</h3>
-                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
                   {anime.studio && <span>{anime.studio}</span>}
                   {anime.year && <span>· {anime.year}</span>}
-                  {anime.status && <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${anime.status === "Airing" ? "bg-green-500/10 text-green-400" : anime.status === "Completed" ? "bg-blue-500/10 text-blue-400" : "bg-yellow-500/10 text-yellow-400"}`}>{anime.status}</span>}
+                  {anime.status && (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      anime.status === "Airing" ? "bg-green-500/10 text-green-400" :
+                      anime.status === "Completed" ? "bg-blue-500/10 text-blue-400" :
+                      "bg-yellow-500/10 text-yellow-400"
+                    }`}>
+                      {anime.status}
+                    </span>
+                  )}
                 </p>
+                {anime.genres && anime.genres.length > 0 && (
+                  <div className="flex gap-1 mt-1.5 flex-wrap">
+                    {anime.genres.slice(0, 3).map((g) => (
+                      <span key={g} className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{g}</span>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => startEdit(anime)} className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
+                <button onClick={() => startEdit(anime)} className="p-2.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors" title="Edit">
                   <Edit size={14} />
                 </button>
                 <button
                   onClick={() => { if (confirm("Delete this anime?")) deleteMutation.mutate(anime.id); }}
-                  className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                  className="p-2.5 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                  title="Delete"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -391,7 +444,7 @@ const AnimeManager = () => {
   );
 };
 
-// ─── Episode Manager (Unified with Video Upload) ─────────────
+// ─── Episode Manager ─────────────────────────────────────────
 
 const EpisodeManager = () => {
   const queryClient = useQueryClient();
@@ -405,6 +458,8 @@ const EpisodeManager = () => {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadStep, setUploadStep] = useState("");
+  const [animeSearch, setAnimeSearch] = useState("");
+  const [showAnimeDropdown, setShowAnimeDropdown] = useState(false);
 
   const { data: animeList = [] } = useQuery({
     queryKey: ["admin_anime"],
@@ -414,6 +469,12 @@ const EpisodeManager = () => {
       return data;
     },
   });
+
+  const selectedAnimeData = animeList.find((a) => a.id === selectedAnime);
+
+  const filteredAnimeList = animeList.filter((a) =>
+    a.title.toLowerCase().includes(animeSearch.toLowerCase())
+  );
 
   const { data: seasons = [] } = useQuery({
     queryKey: ["admin_seasons", selectedAnime],
@@ -425,6 +486,13 @@ const EpisodeManager = () => {
     },
     enabled: !!selectedAnime,
   });
+
+  // Auto-select first season when anime changes
+  useEffect(() => {
+    if (seasons.length > 0 && !selectedSeason) {
+      setSelectedSeason(seasons[0].id);
+    }
+  }, [seasons]);
 
   const { data: episodes = [], isLoading: episodesLoading } = useQuery({
     queryKey: ["admin_episodes", selectedSeason],
@@ -441,18 +509,33 @@ const EpisodeManager = () => {
     mutationFn: async () => {
       if (!selectedAnime) throw new Error("Select an anime first");
       const nextNumber = seasons.length > 0 ? Math.max(...seasons.map((s) => s.season_number)) + 1 : 1;
-      const { error } = await supabase.from("anime_seasons").insert({
+      const { data, error } = await supabase.from("anime_seasons").insert({
         anime_id: selectedAnime,
         season_number: nextNumber,
         title: `Season ${nextNumber}`,
-      });
+      }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["admin_seasons"] });
+      if (data) setSelectedSeason(data.id);
+      toast.success("Season added!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const deleteSeasonMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("anime_seasons").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin_seasons"] });
-      toast.success("Season added!");
+      setSelectedSeason("");
+      toast.success("Season deleted!");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const saveEpisodeMutation = useMutation({
@@ -463,7 +546,6 @@ const EpisodeManager = () => {
       let thumbnail_url: string | null = null;
       let video_path: string | null = null;
 
-      // Upload thumbnail if provided
       if (thumbnailFile) {
         setUploadStep("Uploading thumbnail...");
         const ext = thumbnailFile.name.split(".").pop();
@@ -474,7 +556,6 @@ const EpisodeManager = () => {
         thumbnail_url = urlData.publicUrl;
       }
 
-      // Upload video if provided
       if (videoFile) {
         setUploadStep("Uploading video...");
         const ext = videoFile.name.split(".").pop();
@@ -486,32 +567,21 @@ const EpisodeManager = () => {
 
       setUploadStep("Saving episode...");
 
-      if (editEpisodeId) {
-        // Update existing episode
-        const updatePayload: any = {
-          title: form.title,
-          description: form.description || null,
-          episode_number: parseInt(form.episode_number) || 1,
-          duration_minutes: parseInt(form.duration_minutes) || 24,
-        };
-        if (thumbnail_url) updatePayload.thumbnail_url = thumbnail_url;
-        if (video_path) updatePayload.video_path = video_path;
+      const basePayload: any = {
+        title: form.title,
+        description: form.description || null,
+        episode_number: parseInt(form.episode_number) || 1,
+        duration_minutes: parseInt(form.duration_minutes) || 24,
+      };
+      if (thumbnail_url) basePayload.thumbnail_url = thumbnail_url;
+      if (video_path) basePayload.video_path = video_path;
 
-        const { error } = await supabase.from("anime_episodes").update(updatePayload).eq("id", editEpisodeId);
+      if (editEpisodeId) {
+        const { error } = await supabase.from("anime_episodes").update(basePayload).eq("id", editEpisodeId);
         if (error) throw error;
       } else {
-        // Insert new episode
-        const insertPayload: any = {
-          season_id: selectedSeason,
-          title: form.title,
-          description: form.description || null,
-          episode_number: parseInt(form.episode_number) || 1,
-          duration_minutes: parseInt(form.duration_minutes) || 24,
-        };
-        if (thumbnail_url) insertPayload.thumbnail_url = thumbnail_url;
-        if (video_path) insertPayload.video_path = video_path;
-
-        const { error } = await supabase.from("anime_episodes").insert(insertPayload);
+        basePayload.season_id = selectedSeason;
+        const { error } = await supabase.from("anime_episodes").insert(basePayload);
         if (error) throw error;
       }
     },
@@ -520,7 +590,7 @@ const EpisodeManager = () => {
       toast.success(editEpisodeId ? "Episode updated!" : "Episode added!");
       resetEpisodeForm();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
     onSettled: () => {
       setUploading(false);
       setUploadStep("");
@@ -536,13 +606,13 @@ const EpisodeManager = () => {
       queryClient.invalidateQueries({ queryKey: ["admin_episodes"] });
       toast.success("Episode deleted!");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const resetEpisodeForm = () => {
     setShowForm(false);
     setEditEpisodeId(null);
-    setForm({ title: "", description: "", episode_number: String(episodes.length + 1), duration_minutes: "24" });
+    setForm({ title: "", description: "", episode_number: String((episodes?.length || 0) + 1), duration_minutes: "24" });
     setThumbnailFile(null);
     setThumbnailPreview(null);
     setVideoFile(null);
@@ -564,40 +634,156 @@ const EpisodeManager = () => {
 
   return (
     <div>
-      <h2 className="font-display text-xl font-bold text-foreground mb-1">Seasons & Episodes</h2>
-      <p className="text-xs text-muted-foreground mb-6">Select an anime and season, then manage episodes with optional video & thumbnail uploads.</p>
-
-      {/* Selectors */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <FormSelect label="Select Anime" value={selectedAnime} onChange={(e) => { setSelectedAnime(e.target.value); setSelectedSeason(""); resetEpisodeForm(); }}>
-          <option value="">Choose an anime...</option>
-          {animeList.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
-        </FormSelect>
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">Season</label>
-          <div className="flex gap-2">
-            <select
-              value={selectedSeason}
-              onChange={(e) => { setSelectedSeason(e.target.value); resetEpisodeForm(); }}
-              disabled={!selectedAnime}
-              className="flex-1 bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-all disabled:opacity-50"
+          <h2 className="font-display text-xl font-bold text-foreground">Seasons & Episodes</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Select an anime, then manage seasons and episodes</p>
+        </div>
+      </div>
+
+      {/* Anime Selector - custom searchable dropdown */}
+      <div className="mb-6">
+        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Select Anime</label>
+        <div className="relative">
+          <div
+            className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground cursor-pointer flex items-center justify-between hover:border-primary/30 transition-colors"
+            onClick={() => setShowAnimeDropdown(!showAnimeDropdown)}
+          >
+            {selectedAnimeData ? (
+              <div className="flex items-center gap-3">
+                {selectedAnimeData.poster_url && (
+                  <img src={selectedAnimeData.poster_url} alt="" className="w-8 h-10 rounded object-cover" />
+                )}
+                <div>
+                  <p className="font-medium">{selectedAnimeData.title}</p>
+                  <p className="text-[10px] text-muted-foreground">{selectedAnimeData.studio} · {selectedAnimeData.year}</p>
+                </div>
+              </div>
+            ) : (
+              <span className="text-muted-foreground">Choose an anime...</span>
+            )}
+            <ChevronRight size={16} className={`text-muted-foreground transition-transform ${showAnimeDropdown ? "rotate-90" : ""}`} />
+          </div>
+
+          <AnimatePresence>
+            {showAnimeDropdown && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                className="absolute z-50 top-full left-0 right-0 mt-1 bg-card border border-border rounded-xl shadow-xl overflow-hidden max-h-72 flex flex-col"
+              >
+                <div className="p-2 border-b border-border">
+                  <div className="relative">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      autoFocus
+                      value={animeSearch}
+                      onChange={(e) => setAnimeSearch(e.target.value)}
+                      placeholder="Search anime..."
+                      className="w-full bg-background border border-border rounded-lg pl-9 pr-3 py-2 text-sm text-foreground outline-none focus:ring-1 focus:ring-primary/40 placeholder:text-muted-foreground/40"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </div>
+                </div>
+                <div className="overflow-y-auto flex-1">
+                  {filteredAnimeList.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-6">No anime found</p>
+                  ) : (
+                    filteredAnimeList.map((a) => (
+                      <button
+                        key={a.id}
+                        onClick={() => {
+                          setSelectedAnime(a.id);
+                          setSelectedSeason("");
+                          setShowAnimeDropdown(false);
+                          setAnimeSearch("");
+                          resetEpisodeForm();
+                        }}
+                        className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-secondary/80 transition-colors ${
+                          selectedAnime === a.id ? "bg-primary/10 border-l-2 border-primary" : ""
+                        }`}
+                      >
+                        {a.poster_url ? (
+                          <img src={a.poster_url} alt="" className="w-8 h-10 rounded object-cover flex-shrink-0" />
+                        ) : (
+                          <div className="w-8 h-10 rounded bg-secondary flex items-center justify-center flex-shrink-0">
+                            <Tv size={12} className="text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{a.title}</p>
+                          <p className="text-[10px] text-muted-foreground">{a.studio || "Unknown"} · {a.year || "N/A"}</p>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Seasons bar */}
+      {selectedAnime && (
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Layers size={12} /> Seasons
+            </label>
+            <button
+              onClick={() => addSeasonMutation.mutate()}
+              disabled={addSeasonMutation.isPending}
+              className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
             >
-              <option value="">Choose a season...</option>
-              {seasons.map((s) => <option key={s.id} value={s.id}>Season {s.season_number}{s.title && s.title !== `Season ${s.season_number}` ? ` — ${s.title}` : ""}</option>)}
-            </select>
-            {selectedAnime && (
+              {addSeasonMutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+              Add Season
+            </button>
+          </div>
+
+          {seasons.length === 0 ? (
+            <div className="text-center py-8 rounded-xl border border-dashed border-border bg-card/50">
+              <Layers size={24} className="text-muted-foreground mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground mb-2">No seasons yet</p>
               <button
                 onClick={() => addSeasonMutation.mutate()}
                 disabled={addSeasonMutation.isPending}
-                className="px-3 py-2.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
-                title="Add Season"
+                className="text-primary text-sm font-semibold hover:underline"
               >
-                {addSeasonMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                Create Season 1 →
               </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="flex gap-2 flex-wrap">
+              {seasons.map((s) => (
+                <div key={s.id} className="relative group">
+                  <button
+                    onClick={() => { setSelectedSeason(s.id); resetEpisodeForm(); }}
+                    className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                      selectedSeason === s.id
+                        ? "bg-primary text-primary-foreground shadow-lg"
+                        : "bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30"
+                    }`}
+                  >
+                    Season {s.season_number}
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (confirm(`Delete Season ${s.season_number} and all its episodes?`)) deleteSeasonMutation.mutate(s.id);
+                    }}
+                    className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-destructive text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                    title="Delete season"
+                  >
+                    <X size={10} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* Episodes Section */}
       {selectedSeason && (
@@ -606,7 +792,7 @@ const EpisodeManager = () => {
             <div className="flex items-center gap-2">
               <Film size={16} className="text-primary" />
               <h3 className="font-semibold text-foreground">Episodes</h3>
-              <span className="text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">{episodes.length}</span>
+              <span className="text-xs text-muted-foreground bg-secondary px-2.5 py-0.5 rounded-full">{episodes.length}</span>
             </div>
             <button
               onClick={() => {
@@ -614,7 +800,7 @@ const EpisodeManager = () => {
                 setForm({ title: "", description: "", episode_number: String(episodes.length + 1), duration_minutes: "24" });
                 setShowForm(true);
               }}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity shadow-md"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity shadow-lg"
             >
               <Plus size={14} /> Add Episode
             </button>
@@ -629,48 +815,47 @@ const EpisodeManager = () => {
                 exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <div className="rounded-2xl border border-border bg-card p-6 mb-6">
+                <div className="rounded-2xl border border-primary/20 bg-card p-6 mb-6 shadow-lg">
                   <div className="flex items-center justify-between mb-5">
-                    <h4 className="font-semibold text-foreground">{editEpisodeId ? "Edit Episode" : "New Episode"}</h4>
-                    <button onClick={resetEpisodeForm} className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-xl bg-primary/10">
+                        {editEpisodeId ? <Edit size={14} className="text-primary" /> : <Plus size={14} className="text-primary" />}
+                      </div>
+                      <h4 className="font-semibold text-foreground">{editEpisodeId ? "Edit Episode" : "New Episode"}</h4>
+                    </div>
+                    <button onClick={resetEpisodeForm} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
+                      <X size={16} />
+                    </button>
                   </div>
 
-                  {/* Episode details */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <div className="md:col-span-1">
-                      <FormInput label="Episode #" type="number" value={form.episode_number} onChange={(e) => setForm({ ...form, episode_number: e.target.value })} />
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                    <FormInput label="Episode #" type="number" value={form.episode_number} onChange={(e) => setForm({ ...form, episode_number: e.target.value })} />
                     <div className="md:col-span-2">
                       <FormInput label="Title *" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="The Beginning" />
                     </div>
+                    <FormInput label="Duration (min)" type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} icon={<Clock size={14} />} />
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                    <FormInput label="Duration (min)" type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} />
-                    <div className="md:col-span-2">
-                      <FormTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Episode synopsis..." />
-                    </div>
-                  </div>
+                  <FormTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Episode synopsis..." />
 
                   {/* Media uploads */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5 pt-5 border-t border-border">
-                    {/* Thumbnail */}
                     <div>
-                      <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <ImageIcon size={12} /> Thumbnail (optional)
+                      <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <ImageIcon size={12} /> Thumbnail
                       </label>
                       {thumbnailPreview ? (
-                        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border group">
+                        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border group shadow-sm">
                           <img src={thumbnailPreview} alt="Thumbnail" className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => { setThumbnailFile(null); setThumbnailPreview(null); }}
-                            className="absolute top-2 right-2 p-1 rounded-lg bg-background/80 text-foreground hover:bg-background opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-2 right-2 p-1.5 rounded-lg bg-background/80 text-foreground hover:bg-background opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                             <X size={14} />
                           </button>
                         </div>
                       ) : (
-                        <label className="flex flex-col items-center justify-center w-full aspect-video rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-colors bg-background/30">
+                        <label className="flex flex-col items-center justify-center w-full aspect-video rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
                           <ImageIcon size={24} className="text-muted-foreground mb-1.5" />
                           <span className="text-xs text-muted-foreground">Click to upload</span>
                           <input type="file" accept="image/*" className="hidden" onChange={(e) => {
@@ -683,43 +868,44 @@ const EpisodeManager = () => {
                       )}
                     </div>
 
-                    {/* Video */}
                     <div>
-                      <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <Video size={12} /> Video File (optional)
+                      <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <Video size={12} /> Video File
                       </label>
                       {videoFile ? (
-                        <div className="w-full aspect-video rounded-xl border border-border bg-background/30 flex flex-col items-center justify-center">
+                        <div className="w-full aspect-video rounded-xl border border-border bg-card flex flex-col items-center justify-center shadow-sm">
                           <Video size={28} className="text-primary mb-2" />
                           <p className="text-xs font-medium text-foreground">{videoFile.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{(videoFile.size / 1024 / 1024).toFixed(1)} MB</p>
-                          <button onClick={() => setVideoFile(null)} className="text-[10px] text-destructive mt-1.5 hover:underline">Remove</button>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{(videoFile.size / 1024 / 1024).toFixed(1)} MB</p>
+                          <button onClick={() => setVideoFile(null)} className="text-[10px] text-destructive mt-2 hover:underline font-medium">Remove</button>
                         </div>
                       ) : (
-                        <label className="flex flex-col items-center justify-center w-full aspect-video rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-colors bg-background/30">
+                        <label className="flex flex-col items-center justify-center w-full aspect-video rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
                           <Upload size={24} className="text-muted-foreground mb-1.5" />
                           <span className="text-xs text-muted-foreground">Click to upload</span>
-                          <span className="text-[10px] text-muted-foreground mt-0.5">MP4, WebM, MKV</span>
+                          <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM, MKV</span>
                           <input type="file" accept="video/*" className="hidden" onChange={(e) => setVideoFile(e.target.files?.[0] || null)} />
                         </label>
                       )}
                     </div>
                   </div>
 
-                  {/* Upload progress */}
                   {uploading && (
-                    <div className="mt-4 p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-center gap-3">
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="mt-4 p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-center gap-3"
+                    >
                       <Loader2 size={16} className="animate-spin text-primary" />
-                      <span className="text-sm text-foreground">{uploadStep}</span>
-                    </div>
+                      <span className="text-sm text-foreground font-medium">{uploadStep}</span>
+                    </motion.div>
                   )}
 
-                  {/* Actions */}
                   <div className="flex gap-3 mt-5">
                     <button
                       onClick={() => saveEpisodeMutation.mutate()}
                       disabled={!form.title || uploading}
-                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shadow-md"
+                      className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shadow-lg"
                     >
                       {uploading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                       {editEpisodeId ? "Update Episode" : "Add Episode"}
@@ -737,57 +923,60 @@ const EpisodeManager = () => {
           {episodesLoading ? (
             <div className="text-center py-8"><Loader2 className="animate-spin text-primary mx-auto" size={24} /></div>
           ) : episodes.length === 0 ? (
-            <div className="text-center py-12 rounded-2xl border border-dashed border-border">
+            <div className="text-center py-12 rounded-2xl border border-dashed border-border bg-card/50">
               <Film size={36} className="text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground text-sm">No episodes yet</p>
               <p className="text-xs text-muted-foreground mt-1">Click "Add Episode" to create your first one</p>
             </div>
           ) : (
             <div className="grid gap-2">
-              {episodes.map((ep) => (
+              {episodes.map((ep, i) => (
                 <motion.div
                   key={ep.id}
                   layout
-                  className="flex items-center gap-4 p-3 rounded-xl bg-card border border-border hover:border-primary/20 transition-colors group"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.03 }}
+                  className="flex items-center gap-4 p-3 rounded-xl bg-card border border-border hover:border-primary/20 transition-all group hover:shadow-sm"
                 >
-                  {/* Thumbnail mini */}
-                  <div className="w-20 aspect-video rounded-lg overflow-hidden bg-secondary flex-shrink-0">
+                  <div className="w-24 aspect-video rounded-lg overflow-hidden bg-secondary flex-shrink-0 shadow-sm">
                     {ep.thumbnail_url ? (
                       <img src={ep.thumbnail_url} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <Play size={12} className="text-muted-foreground" />
+                        <Play size={14} className="text-muted-foreground" />
                       </div>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-primary">E{ep.episode_number}</span>
+                      <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded">E{ep.episode_number}</span>
                       <span className="text-sm font-medium text-foreground line-clamp-1">{ep.title}</span>
                     </div>
-                    <div className="flex items-center gap-3 mt-0.5">
+                    <div className="flex items-center gap-3 mt-1">
                       {ep.duration_minutes && (
-                        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Clock size={10} /> {ep.duration_minutes}m
                         </span>
                       )}
-                      <span className={`flex items-center gap-1 text-[10px] font-medium ${ep.video_path ? "text-green-400" : "text-muted-foreground"}`}>
+                      <span className={`flex items-center gap-1 text-[11px] font-medium ${ep.video_path ? "text-green-400" : "text-muted-foreground/50"}`}>
                         <Video size={10} /> {ep.video_path ? "Video ✓" : "No video"}
                       </span>
                       {ep.thumbnail_url && (
-                        <span className="flex items-center gap-1 text-[10px] text-blue-400 font-medium">
+                        <span className="flex items-center gap-1 text-[11px] text-blue-400 font-medium">
                           <ImageIcon size={10} /> Thumb ✓
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => startEditEpisode(ep)} className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
+                    <button onClick={() => startEditEpisode(ep)} className="p-2.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors" title="Edit">
                       <Edit size={14} />
                     </button>
                     <button
                       onClick={() => { if (confirm("Delete this episode?")) deleteEpisodeMutation.mutate(ep.id); }}
-                      className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                      className="p-2.5 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                      title="Delete"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -799,23 +988,10 @@ const EpisodeManager = () => {
         </>
       )}
 
-      {!selectedSeason && selectedAnime && seasons.length === 0 && (
-        <div className="text-center py-12 rounded-2xl border border-dashed border-border">
-          <p className="text-muted-foreground text-sm mb-2">No seasons yet for this anime</p>
-          <button
-            onClick={() => addSeasonMutation.mutate()}
-            disabled={addSeasonMutation.isPending}
-            className="text-primary text-sm font-semibold hover:underline"
-          >
-            Create Season 1 →
-          </button>
-        </div>
-      )}
-
       {!selectedAnime && (
-        <div className="text-center py-12 rounded-2xl border border-dashed border-border">
-          <Tv size={36} className="text-muted-foreground mx-auto mb-3" />
-          <p className="text-muted-foreground text-sm">Select an anime to manage its episodes</p>
+        <div className="text-center py-16 rounded-2xl border border-dashed border-border bg-card/50">
+          <Tv size={40} className="text-muted-foreground mx-auto mb-3" />
+          <p className="text-muted-foreground text-sm">Select an anime above to manage its episodes</p>
         </div>
       )}
     </div>
