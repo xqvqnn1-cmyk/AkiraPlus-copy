@@ -1,11 +1,10 @@
-import { useState, useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Trash2, Edit, Upload, Film, Tv, LayoutDashboard,
   X, Save, Loader2, ImagePlus, Play, Clock,
   Video, Image as ImageIcon, Search, ChevronRight,
-  Layers, Calendar, Star, Globe,
+  Layers, Calendar, Star, Globe, Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -48,7 +47,6 @@ const AdminDashboard = () => {
     <main className="min-h-screen bg-background pt-20 pb-12">
       <div className="container mx-auto px-4 max-w-6xl">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          {/* Header */}
           <div className="flex items-center gap-4 mb-8">
             <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20">
               <LayoutDashboard size={24} className="text-primary" />
@@ -59,7 +57,6 @@ const AdminDashboard = () => {
             </div>
           </div>
 
-          {/* Tabs */}
           <div className="flex gap-1 mb-8 p-1 bg-secondary/50 rounded-2xl w-fit border border-border/50">
             {tabs.map((t) => (
               <button
@@ -209,6 +206,19 @@ const AnimeManager = () => {
     onError: (e: any) => toast.error(e.message),
   });
 
+  const toggleFeaturedMutation = useMutation({
+    mutationFn: async ({ id, featured }: { id: string; featured: boolean }) => {
+      const { error } = await supabase.from("anime_series").update({ featured } as any).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin_anime"] });
+      queryClient.invalidateQueries({ queryKey: ["featured_anime"] });
+      toast.success("Featured status updated!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   const resetForm = () => {
     setShowForm(false);
     setEditId(null);
@@ -251,7 +261,6 @@ const AnimeManager = () => {
         </button>
       </div>
 
-      {/* Search */}
       {animeList.length > 0 && (
         <div className="relative mb-6">
           <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -402,7 +411,14 @@ const AnimeManager = () => {
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-foreground text-sm">{anime.title}</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-foreground text-sm">{anime.title}</h3>
+                  {(anime as any).featured && (
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
+                      <Sparkles size={10} /> Featured
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
                   {anime.studio && <span>{anime.studio}</span>}
                   {anime.year && <span>· {anime.year}</span>}
@@ -425,6 +441,17 @@ const AnimeManager = () => {
                 )}
               </div>
               <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  onClick={() => toggleFeaturedMutation.mutate({ id: anime.id, featured: !(anime as any).featured })}
+                  className={`p-2.5 rounded-xl transition-colors ${
+                    (anime as any).featured
+                      ? "bg-primary/10 text-primary hover:bg-primary/20"
+                      : "hover:bg-secondary text-muted-foreground hover:text-foreground"
+                  }`}
+                  title={(anime as any).featured ? "Remove from featured" : "Set as featured"}
+                >
+                  <Sparkles size={14} />
+                </button>
                 <button onClick={() => startEdit(anime)} className="p-2.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors" title="Edit">
                   <Edit size={14} />
                 </button>
@@ -462,7 +489,7 @@ const EpisodeManager = () => {
   const [showAnimeDropdown, setShowAnimeDropdown] = useState(false);
 
   const { data: animeList = [] } = useQuery({
-    queryKey: ["admin_anime"],
+    queryKey: ["admin_anime_episodes"],
     queryFn: async () => {
       const { data, error } = await supabase.from("anime_series").select("*").order("title");
       if (error) throw error;
@@ -487,12 +514,11 @@ const EpisodeManager = () => {
     enabled: !!selectedAnime,
   });
 
-  // Auto-select first season when anime changes
   useEffect(() => {
     if (seasons.length > 0 && !selectedSeason) {
       setSelectedSeason(seasons[0].id);
     }
-  }, [seasons]);
+  }, [seasons, selectedSeason]);
 
   const { data: episodes = [], isLoading: episodesLoading } = useQuery({
     queryKey: ["admin_episodes", selectedSeason],
@@ -518,7 +544,7 @@ const EpisodeManager = () => {
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["admin_seasons"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_seasons", selectedAnime] });
       if (data) setSelectedSeason(data.id);
       toast.success("Season added!");
     },
@@ -531,7 +557,7 @@ const EpisodeManager = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin_seasons"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_seasons", selectedAnime] });
       setSelectedSeason("");
       toast.success("Season deleted!");
     },
@@ -546,55 +572,56 @@ const EpisodeManager = () => {
       let thumbnail_url: string | null = null;
       let video_path: string | null = null;
 
-      if (thumbnailFile) {
-        setUploadStep("Uploading thumbnail...");
-        const ext = thumbnailFile.name.split(".").pop();
-        const filePath = `episode-thumbs/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage.from("thumbnails").upload(filePath, thumbnailFile, { upsert: true });
-        if (error) throw new Error("Thumbnail upload failed: " + error.message);
-        const { data: urlData } = supabase.storage.from("thumbnails").getPublicUrl(filePath);
-        thumbnail_url = urlData.publicUrl;
-      }
+      try {
+        if (thumbnailFile) {
+          setUploadStep("Uploading thumbnail...");
+          const ext = thumbnailFile.name.split(".").pop();
+          const filePath = `episode-thumbs/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+          const { error } = await supabase.storage.from("thumbnails").upload(filePath, thumbnailFile, { upsert: true });
+          if (error) throw new Error("Thumbnail upload failed: " + error.message);
+          const { data: urlData } = supabase.storage.from("thumbnails").getPublicUrl(filePath);
+          thumbnail_url = urlData.publicUrl;
+        }
 
-      if (videoFile) {
-        setUploadStep("Uploading video...");
-        const ext = videoFile.name.split(".").pop();
-        const filePath = `${selectedAnime}/${selectedSeason}/${Date.now()}.${ext}`;
-        const { error } = await supabase.storage.from("videos").upload(filePath, videoFile, { cacheControl: "3600", upsert: true });
-        if (error) throw new Error("Video upload failed: " + error.message);
-        video_path = filePath;
-      }
+        if (videoFile) {
+          setUploadStep("Uploading video... (this may take a moment)");
+          const ext = videoFile.name.split(".").pop();
+          const filePath = `${selectedAnime}/${selectedSeason}/${Date.now()}.${ext}`;
+          const { error } = await supabase.storage.from("videos").upload(filePath, videoFile, { cacheControl: "3600", upsert: true });
+          if (error) throw new Error("Video upload failed: " + error.message);
+          video_path = filePath;
+        }
 
-      setUploadStep("Saving episode...");
+        setUploadStep("Saving episode...");
 
-      const basePayload: any = {
-        title: form.title,
-        description: form.description || null,
-        episode_number: parseInt(form.episode_number) || 1,
-        duration_minutes: parseInt(form.duration_minutes) || 24,
-      };
-      if (thumbnail_url) basePayload.thumbnail_url = thumbnail_url;
-      if (video_path) basePayload.video_path = video_path;
+        const basePayload: any = {
+          title: form.title,
+          description: form.description || null,
+          episode_number: parseInt(form.episode_number) || 1,
+          duration_minutes: parseInt(form.duration_minutes) || 24,
+        };
+        if (thumbnail_url) basePayload.thumbnail_url = thumbnail_url;
+        if (video_path) basePayload.video_path = video_path;
 
-      if (editEpisodeId) {
-        const { error } = await supabase.from("anime_episodes").update(basePayload).eq("id", editEpisodeId);
-        if (error) throw error;
-      } else {
-        basePayload.season_id = selectedSeason;
-        const { error } = await supabase.from("anime_episodes").insert(basePayload);
-        if (error) throw error;
+        if (editEpisodeId) {
+          const { error } = await supabase.from("anime_episodes").update(basePayload).eq("id", editEpisodeId);
+          if (error) throw error;
+        } else {
+          basePayload.season_id = selectedSeason;
+          const { error } = await supabase.from("anime_episodes").insert(basePayload);
+          if (error) throw error;
+        }
+      } finally {
+        setUploading(false);
+        setUploadStep("");
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin_episodes"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_episodes", selectedSeason] });
       toast.success(editEpisodeId ? "Episode updated!" : "Episode added!");
       resetEpisodeForm();
     },
     onError: (e: any) => toast.error(e.message),
-    onSettled: () => {
-      setUploading(false);
-      setUploadStep("");
-    },
   });
 
   const deleteEpisodeMutation = useMutation({
@@ -603,7 +630,7 @@ const EpisodeManager = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin_episodes"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_episodes", selectedSeason] });
       toast.success("Episode deleted!");
     },
     onError: (e: any) => toast.error(e.message),
@@ -641,7 +668,7 @@ const EpisodeManager = () => {
         </div>
       </div>
 
-      {/* Anime Selector - custom searchable dropdown */}
+      {/* Anime Selector */}
       <div className="mb-6">
         <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Select Anime</label>
         <div className="relative">
