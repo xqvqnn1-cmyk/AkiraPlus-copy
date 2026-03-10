@@ -149,6 +149,7 @@ const WatchPage = () => {
               videoUrl={videoUrl || undefined}
               initialProgress={savedProgress?.progress_seconds}
               onProgressUpdate={handleProgressUpdate}
+              onEnded={handleEnded}
             />
             <div className="mt-6">
               <h1 className="font-display text-xl font-bold text-foreground">
