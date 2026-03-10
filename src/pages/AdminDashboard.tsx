@@ -585,12 +585,45 @@ const EpisodeManager = () => {
         }
 
         if (videoFile) {
-          setUploadStep("Uploading video... (this may take a moment)");
+          setUploadStep("Uploading video...");
+          setUploadProgress(0);
           const ext = videoFile.name.split(".").pop();
           const filePath = `${selectedAnime}/${selectedSeason}/${Date.now()}.${ext}`;
-          const { error } = await supabase.storage.from("videos").upload(filePath, videoFile, { cacheControl: "3600", upsert: true });
-          if (error) throw new Error("Video upload failed: " + error.message);
+
+          // Use XMLHttpRequest for progress tracking
+          await new Promise<void>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            const url = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/videos/${filePath}`;
+
+            xhr.upload.addEventListener("progress", (e) => {
+              if (e.lengthComputable) {
+                setUploadProgress(Math.round((e.loaded / e.total) * 100));
+              }
+            });
+            xhr.addEventListener("load", () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve();
+              else reject(new Error("Video upload failed: " + xhr.responseText));
+            });
+            xhr.addEventListener("error", () => reject(new Error("Video upload network error")));
+
+            xhr.open("POST", url);
+            xhr.setRequestHeader("Authorization", `Bearer ${(supabase as any).auth.session?.()?.access_token || ""}`);
+            xhr.setRequestHeader("x-upsert", "true");
+            xhr.setRequestHeader("Cache-Control", "max-age=3600");
+
+            // Get current session token
+            supabase.auth.getSession().then(({ data }) => {
+              const token = data.session?.access_token;
+              if (token) {
+                xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+              }
+              xhr.setRequestHeader("apikey", import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+              xhr.send(videoFile);
+            });
+          });
+
           video_path = filePath;
+          setUploadProgress(100);
         }
 
         setUploadStep("Saving episode...");
