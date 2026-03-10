@@ -59,6 +59,33 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
     else scheduleHide();
   }, [playing, scheduleHide]);
 
+  // Restore initial progress when video loads
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !initialProgress || hasRestoredProgress.current) return;
+    const handleLoaded = () => {
+      if (!hasRestoredProgress.current && initialProgress > 0 && initialProgress < video.duration - 2) {
+        video.currentTime = initialProgress;
+        hasRestoredProgress.current = true;
+      }
+    };
+    if (video.readyState >= 1) handleLoaded();
+    else video.addEventListener("loadedmetadata", handleLoaded);
+    return () => video.removeEventListener("loadedmetadata", handleLoaded);
+  }, [initialProgress, videoUrl]);
+
+  // Save progress every 10 seconds while playing
+  useEffect(() => {
+    if (progressSaveInterval.current) clearInterval(progressSaveInterval.current);
+    if (playing && onProgressUpdate && videoRef.current) {
+      progressSaveInterval.current = setInterval(() => {
+        const v = videoRef.current;
+        if (v && v.duration) onProgressUpdate(v.currentTime, v.duration);
+      }, 10000);
+    }
+    return () => { if (progressSaveInterval.current) clearInterval(progressSaveInterval.current); };
+  }, [playing, onProgressUpdate]);
+
   const togglePlay = () => {
     if (!videoRef.current || !hasVideo) return;
     if (playing) {
