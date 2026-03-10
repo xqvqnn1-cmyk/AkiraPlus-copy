@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Menu, X, User, LogOut, Shield, Star, Play } from "lucide-react";
+import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings, Calendar } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 const navLinks = [
   { to: "/", label: "Home" },
   { to: "/browse", label: "Browse" },
+  { to: "/schedule", label: "Schedule" },
   { to: "/watchlist", label: "My List" },
 ];
 
@@ -29,12 +30,8 @@ const Navbar = () => {
     navigate("/");
   };
 
-  // Debounced search
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      return;
-    }
+    if (!searchQuery.trim()) { setSearchResults([]); return; }
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     searchTimerRef.current = setTimeout(async () => {
       setSearching(true);
@@ -49,7 +46,6 @@ const Navbar = () => {
     return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
   }, [searchQuery]);
 
-  // Close search on navigation
   useEffect(() => {
     setSearchOpen(false);
     setSearchQuery("");
@@ -61,10 +57,10 @@ const Navbar = () => {
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
         <Link to="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <span className="font-display font-bold text-primary-foreground text-sm">AN</span>
+            <span className="font-display font-bold text-primary-foreground text-sm">A+</span>
           </div>
           <span className="font-display font-bold text-xl text-foreground hidden sm:block">
-            Ani<span className="text-primary">Stream</span>
+            Akira<span className="text-primary">+</span>
           </span>
         </Link>
 
@@ -98,6 +94,9 @@ const Navbar = () => {
                   <Shield size={18} />
                 </Link>
               )}
+              <Link to="/settings" className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Settings">
+                <Settings size={18} />
+              </Link>
               <span className="text-xs text-muted-foreground truncate max-w-[120px]">{user.email}</span>
               <button
                 onClick={handleSignOut}
@@ -144,8 +143,6 @@ const Navbar = () => {
                   className="w-full bg-secondary rounded-lg pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/50"
                 />
               </div>
-
-              {/* Search Results Dropdown */}
               {searchQuery.trim() && (
                 <div className="mt-2 rounded-xl bg-card border border-border overflow-hidden shadow-lg">
                   {searching ? (
@@ -214,12 +211,17 @@ const Navbar = () => {
                 </Link>
               ))}
               {user ? (
-                <button
-                  onClick={() => { handleSignOut(); setMobileOpen(false); }}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-muted-foreground hover:bg-secondary text-sm font-medium mt-2"
-                >
-                  <LogOut size={16} /> Sign Out
-                </button>
+                <>
+                  <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-muted-foreground hover:bg-secondary text-sm font-medium">
+                    <Settings size={16} /> Settings
+                  </Link>
+                  <button
+                    onClick={() => { handleSignOut(); setMobileOpen(false); }}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-muted-foreground hover:bg-secondary text-sm font-medium mt-2"
+                  >
+                    <LogOut size={16} /> Sign Out
+                  </button>
+                </>
               ) : (
                 <Link
                   to="/login"

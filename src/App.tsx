@@ -12,6 +12,8 @@ import BrowsePage from "./pages/BrowsePage";
 import LoginPage from "./pages/LoginPage";
 import WatchlistPage from "./pages/WatchlistPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import SettingsPage from "./pages/SettingsPage";
+import SchedulePage from "./pages/SchedulePage";
 import NotFound from "./pages/NotFound";
 import AniBot from "./components/AniBot";
 
@@ -32,6 +34,8 @@ const App = () => (
             <Route path="/browse" element={<BrowsePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

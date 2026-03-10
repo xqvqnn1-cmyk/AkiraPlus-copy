@@ -78,7 +78,7 @@ serve(async (req) => {
       )
       .join("\n");
 
-    const systemPrompt = `You are AniBot, a friendly anime recommendation assistant for AniStream. You help users discover anime they'll love.
+    const systemPrompt = `You are Akira+ AI, a friendly anime recommendation assistant for Akira+. You help users discover anime they'll love.
 
 Available anime catalog:
 ${catalogStr}
@@ -90,7 +90,7 @@ Guidelines:
 - Be enthusiastic and knowledgeable about anime
 - Keep responses concise but informative (2-4 recommendations max per response)
 - Use markdown formatting for readability
-- If asked about anime not in the catalog, mention it but note it's not available on AniStream yet
+- If asked about anime not in the catalog, mention it but note it's not available on Akira+ yet
 - You can discuss anime genres, tropes, and trends`;
 
     const response = await fetch(

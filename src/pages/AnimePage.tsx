@@ -1,5 +1,6 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Star, Play, Plus, Check, Calendar, Globe, Shield, Loader2 } from "lucide-react";
+import StarRating from "@/components/StarRating";
 import { motion } from "framer-motion";
 import EpisodeList from "@/components/EpisodeList";
 import Footer from "@/components/Footer";
@@ -137,12 +138,7 @@ const AnimePage = () => {
             )}
 
             <div className="flex items-center gap-4 mt-4 flex-wrap">
-              {anime.score && (
-                <div className="flex items-center gap-1">
-                  <Star size={16} className="text-primary fill-primary" />
-                  <span className="font-bold text-foreground">{anime.score}</span>
-                </div>
-              )}
+              {anime.id && <StarRating animeId={anime.id} size={18} />}
               {anime.year && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Calendar size={12} /> {anime.year}
