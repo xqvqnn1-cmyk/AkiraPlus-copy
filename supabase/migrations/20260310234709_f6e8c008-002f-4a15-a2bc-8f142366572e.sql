@@ -1,0 +1,1 @@
+ALTER TABLE public.anime_schedule ADD CONSTRAINT anime_schedule_anime_id_fkey FOREIGN KEY (anime_id) REFERENCES public.anime_series(id) ON DELETE CASCADE;
