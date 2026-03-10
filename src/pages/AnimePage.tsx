@@ -1,5 +1,6 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Star, Play, Plus, Check, Calendar, Globe, Shield, Loader2 } from "lucide-react";
+import StarRating from "@/components/StarRating";
 import { motion } from "framer-motion";
 import EpisodeList from "@/components/EpisodeList";
 import Footer from "@/components/Footer";
