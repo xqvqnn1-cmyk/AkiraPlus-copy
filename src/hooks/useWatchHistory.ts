@@ -42,7 +42,7 @@ export const useWatchHistory = () => {
             duration_seconds: params.durationSeconds,
             watched_at: new Date().toISOString(),
           },
-          { onConflict: "user_id,anime_id,season_id,episode_id" }
+          { onConflict: "user_id,episode_id" }
         );
       if (error) throw error;
     },

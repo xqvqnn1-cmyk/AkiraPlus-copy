@@ -12,6 +12,8 @@ interface VideoPlayerProps {
   animeSlug: string;
   thumbnail?: string;
   videoUrl?: string;
+  initialProgress?: number;
+  onProgressUpdate?: (currentTime: number, duration: number) => void;
 }
 
 const formatTime = (seconds: number) => {
