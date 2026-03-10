@@ -1,0 +1,1 @@
+DELETE FROM anime_episodes WHERE id = 'e96465ce-0bf5-4014-a11b-eddb1bf1844c';

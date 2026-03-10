@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { Loader2, Play } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,6 +68,21 @@ const WatchPage = () => {
     enabled: !!episodeId,
   });
 
+  // Generate signed URL for video playback from private bucket
+  const { data: videoUrl } = useQuery({
+    queryKey: ["video_url", episode?.video_path],
+    queryFn: async () => {
+      if (!episode?.video_path) return null;
+      const { data, error } = await supabase.storage
+        .from("videos")
+        .createSignedUrl(episode.video_path, 3600); // 1 hour expiry
+      if (error) throw error;
+      return data.signedUrl;
+    },
+    enabled: !!episode?.video_path,
+    staleTime: 30 * 60 * 1000, // Cache for 30 min
+  });
+
   if (animeLoading) {
     return (
       <main className="min-h-screen bg-background pt-20 flex items-center justify-center">
@@ -94,8 +109,9 @@ const WatchPage = () => {
               animeTitle={anime.title}
               episodeTitle={episode?.title || "Episode"}
               episodeNumber={episode?.episode_number || 1}
-              animeId={anime.id}
+              animeSlug={anime.slug}
               thumbnail={episode?.thumbnail_url || anime.poster_url || undefined}
+              videoUrl={videoUrl || undefined}
             />
             <div className="mt-6">
               <h1 className="font-display text-xl font-bold text-foreground">
