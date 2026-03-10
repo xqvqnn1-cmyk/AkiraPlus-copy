@@ -485,6 +485,7 @@ const EpisodeManager = () => {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadStep, setUploadStep] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [animeSearch, setAnimeSearch] = useState("");
   const [showAnimeDropdown, setShowAnimeDropdown] = useState(false);
 
@@ -584,12 +585,38 @@ const EpisodeManager = () => {
         }
 
         if (videoFile) {
-          setUploadStep("Uploading video... (this may take a moment)");
+          setUploadStep("Uploading video...");
+          setUploadProgress(0);
           const ext = videoFile.name.split(".").pop();
           const filePath = `${selectedAnime}/${selectedSeason}/${Date.now()}.${ext}`;
-          const { error } = await supabase.storage.from("videos").upload(filePath, videoFile, { cacheControl: "3600", upsert: true });
-          if (error) throw new Error("Video upload failed: " + error.message);
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData.session?.access_token || "";
+
+          await new Promise<void>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            const url = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/videos/${filePath}`;
+
+            xhr.upload.addEventListener("progress", (e) => {
+              if (e.lengthComputable) {
+                setUploadProgress(Math.round((e.loaded / e.total) * 100));
+              }
+            });
+            xhr.addEventListener("load", () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve();
+              else reject(new Error("Video upload failed: " + xhr.responseText));
+            });
+            xhr.addEventListener("error", () => reject(new Error("Video upload network error")));
+
+            xhr.open("POST", url);
+            xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+            xhr.setRequestHeader("apikey", import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+            xhr.setRequestHeader("x-upsert", "true");
+            xhr.setRequestHeader("Cache-Control", "max-age=3600");
+            xhr.send(videoFile);
+          });
+
           video_path = filePath;
+          setUploadProgress(100);
         }
 
         setUploadStep("Saving episode...");
@@ -614,6 +641,7 @@ const EpisodeManager = () => {
       } finally {
         setUploading(false);
         setUploadStep("");
+        setUploadProgress(0);
       }
     },
     onSuccess: () => {
@@ -921,10 +949,25 @@ const EpisodeManager = () => {
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="mt-4 p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-center gap-3"
+                      className="mt-4 p-3 rounded-xl bg-primary/5 border border-primary/20 space-y-2"
                     >
-                      <Loader2 size={16} className="animate-spin text-primary" />
-                      <span className="text-sm text-foreground font-medium">{uploadStep}</span>
+                      <div className="flex items-center gap-3">
+                        <Loader2 size={16} className="animate-spin text-primary" />
+                        <span className="text-sm text-foreground font-medium flex-1">{uploadStep}</span>
+                        {uploadStep.includes("video") && uploadProgress > 0 && (
+                          <span className="text-xs font-bold text-primary">{uploadProgress}%</span>
+                        )}
+                      </div>
+                      {uploadStep.includes("video") && (
+                        <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
+                          <motion.div
+                            className="h-full bg-primary rounded-full"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${uploadProgress}%` }}
+                            transition={{ duration: 0.3 }}
+                          />
+                        </div>
+                      )}
                     </motion.div>
                   )}
 
