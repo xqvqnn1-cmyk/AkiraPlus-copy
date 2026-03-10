@@ -589,8 +589,9 @@ const EpisodeManager = () => {
           setUploadProgress(0);
           const ext = videoFile.name.split(".").pop();
           const filePath = `${selectedAnime}/${selectedSeason}/${Date.now()}.${ext}`;
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData.session?.access_token || "";
 
-          // Use XMLHttpRequest for progress tracking
           await new Promise<void>((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             const url = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/videos/${filePath}`;
@@ -607,19 +608,11 @@ const EpisodeManager = () => {
             xhr.addEventListener("error", () => reject(new Error("Video upload network error")));
 
             xhr.open("POST", url);
-            xhr.setRequestHeader("Authorization", `Bearer ${(supabase as any).auth.session?.()?.access_token || ""}`);
+            xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+            xhr.setRequestHeader("apikey", import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
             xhr.setRequestHeader("x-upsert", "true");
             xhr.setRequestHeader("Cache-Control", "max-age=3600");
-
-            // Get current session token
-            supabase.auth.getSession().then(({ data }) => {
-              const token = data.session?.access_token;
-              if (token) {
-                xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-              }
-              xhr.setRequestHeader("apikey", import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
-              xhr.send(videoFile);
-            });
+            xhr.send(videoFile);
           });
 
           video_path = filePath;
