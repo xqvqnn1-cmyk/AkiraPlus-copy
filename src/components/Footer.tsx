@@ -7,23 +7,34 @@ const Footer = () => (
         <div>
           <div className="flex items-center gap-2 mb-4">
             <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
-              <span className="font-display font-bold text-primary-foreground text-xs">AN</span>
+              <span className="font-display font-bold text-primary-foreground text-xs">A+</span>
             </div>
-            <span className="font-display font-bold text-foreground">AniStream</span>
+            <span className="font-display font-bold text-foreground">Akira+</span>
           </div>
-          <p className="text-xs text-muted-foreground">Your gateway to the best anime streaming experience.</p>
+          <p className="text-xs text-muted-foreground">Your premium destination for anime streaming.</p>
         </div>
         {[
-          { title: "Browse", links: ["Popular", "New Releases", "Genres", "Schedule"] },
-          { title: "Account", links: ["Profile", "Watchlist", "History", "Settings"] },
-          { title: "Help", links: ["FAQ", "Contact", "Terms", "Privacy"] },
+          { title: "Browse", links: [
+            { label: "Popular", to: "/browse" },
+            { label: "New Releases", to: "/browse" },
+            { label: "Schedule", to: "/schedule" },
+          ]},
+          { title: "Account", links: [
+            { label: "Watchlist", to: "/watchlist" },
+            { label: "Settings", to: "/settings" },
+          ]},
+          { title: "Help", links: [
+            { label: "FAQ", to: "#" },
+            { label: "Terms", to: "#" },
+            { label: "Privacy", to: "#" },
+          ]},
         ].map((col) => (
           <div key={col.title}>
             <h4 className="font-semibold text-sm text-foreground mb-3">{col.title}</h4>
             <ul className="space-y-2">
               {col.links.map((l) => (
-                <li key={l}>
-                  <span className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer">{l}</span>
+                <li key={l.label}>
+                  <Link to={l.to} className="text-xs text-muted-foreground hover:text-foreground transition-colors">{l.label}</Link>
                 </li>
               ))}
             </ul>
@@ -31,7 +42,7 @@ const Footer = () => (
         ))}
       </div>
       <div className="mt-10 pt-6 border-t border-border text-center">
-        <p className="text-xs text-muted-foreground">© 2025 AniStream. All rights reserved.</p>
+        <p className="text-xs text-muted-foreground">© 2025 Akira+. All rights reserved.</p>
       </div>
     </div>
   </footer>

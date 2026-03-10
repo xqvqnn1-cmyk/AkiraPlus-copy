@@ -109,7 +109,6 @@ const AniBot = () => {
 
   return (
     <>
-      {/* Floating button */}
       <AnimatePresence>
         {!open && (
           <motion.button
@@ -124,7 +123,6 @@ const AniBot = () => {
         )}
       </AnimatePresence>
 
-      {/* Chat panel */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -134,15 +132,14 @@ const AniBot = () => {
             transition={{ duration: 0.2 }}
             className="fixed bottom-6 right-6 z-50 w-[380px] max-h-[560px] flex flex-col rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
           >
-            {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-primary/10">
                   <Bot size={18} className="text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-display text-sm font-bold text-foreground">AniBot</h3>
-                  <p className="text-[10px] text-muted-foreground">AI Anime Recommendations</p>
+                  <h3 className="font-display text-sm font-bold text-foreground">Akira+ AI</h3>
+                  <p className="text-[10px] text-muted-foreground">Anime Recommendations</p>
                 </div>
               </div>
               <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-secondary transition-colors text-muted-foreground">
@@ -150,20 +147,19 @@ const AniBot = () => {
               </button>
             </div>
 
-            {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-[300px] scrollbar-hide">
               {messages.length === 0 && (
                 <div className="text-center py-8">
                   <Sparkles size={32} className="text-primary mx-auto mb-3" />
-                  <p className="text-sm font-medium text-foreground">Hey! I'm AniBot 👋</p>
+                  <p className="text-sm font-medium text-foreground">Hey! I'm Akira+ AI 👋</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Ask me for anime recommendations based on your taste!
+                    Ask me for anime recommendations!
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2 justify-center">
                     {["What should I watch next?", "Recommend action anime", "Best anime this year"].map((q) => (
                       <button
                         key={q}
-                        onClick={() => { setInput(q); }}
+                        onClick={() => setInput(q)}
                         className="text-[11px] px-3 py-1.5 rounded-full border border-border bg-secondary/50 text-foreground hover:bg-primary/10 hover:border-primary/30 transition-colors"
                       >
                         {q}
@@ -216,12 +212,8 @@ const AniBot = () => {
               <div ref={bottomRef} />
             </div>
 
-            {/* Input */}
             <div className="p-3 border-t border-border bg-card">
-              <form
-                onSubmit={(e) => { e.preventDefault(); send(); }}
-                className="flex items-center gap-2"
-              >
+              <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2">
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
