@@ -35,6 +35,7 @@ const App = () => (
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <AniBot />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
