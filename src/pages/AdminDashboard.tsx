@@ -485,6 +485,7 @@ const EpisodeManager = () => {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadStep, setUploadStep] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [animeSearch, setAnimeSearch] = useState("");
   const [showAnimeDropdown, setShowAnimeDropdown] = useState(false);
 
