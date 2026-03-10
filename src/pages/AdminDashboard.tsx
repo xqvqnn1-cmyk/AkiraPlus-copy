@@ -1070,4 +1070,236 @@ const EpisodeManager = () => {
   );
 };
 
+// ── Schedule Manager ──────────────────────────────────────────
+const ScheduleManager = () => {
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [animeId, setAnimeId] = useState("");
+  const [title, setTitle] = useState("");
+  const [episodeLabel, setEpisodeLabel] = useState("");
+  const [airDate, setAirDate] = useState("");
+  const [airTime, setAirTime] = useState("");
+  const [description, setDescription] = useState("");
+
+  const { data: animeList = [] } = useQuery({
+    queryKey: ["admin_anime_schedule_list"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("anime_series").select("id, title, slug").order("title");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: scheduleItems = [], isLoading } = useQuery({
+    queryKey: ["admin_schedule"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("anime_schedule")
+        .select("*, anime_series:anime_id(title)")
+        .order("air_date", { ascending: true })
+        .order("air_time", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!animeId || !title || !airDate) throw new Error("Fill required fields");
+      const payload: any = {
+        anime_id: animeId,
+        title,
+        episode_label: episodeLabel || null,
+        air_date: airDate,
+        air_time: airTime || null,
+        description: description || null,
+      };
+      if (editId) {
+        const { error } = await supabase.from("anime_schedule").update(payload).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("anime_schedule").insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin_schedule"] });
+      toast.success(editId ? "Schedule updated!" : "Schedule added!");
+      resetForm();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("anime_schedule").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin_schedule"] });
+      toast.success("Schedule entry deleted");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const resetForm = () => {
+    setShowForm(false);
+    setEditId(null);
+    setAnimeId("");
+    setTitle("");
+    setEpisodeLabel("");
+    setAirDate("");
+    setAirTime("");
+    setDescription("");
+  };
+
+  const editItem = (item: any) => {
+    setEditId(item.id);
+    setAnimeId(item.anime_id);
+    setTitle(item.title);
+    setEpisodeLabel(item.episode_label || "");
+    setAirDate(item.air_date);
+    setAirTime(item.air_time || "");
+    setDescription(item.description || "");
+    setShowForm(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-xl font-bold text-foreground">Anime Schedule</h2>
+        <button
+          onClick={() => { resetForm(); setShowForm(true); }}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+        >
+          <Plus size={16} /> Add Entry
+        </button>
+      </div>
+
+      {showForm && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border border-border bg-card p-6 space-y-4"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Anime *</label>
+              <select
+                value={animeId}
+                onChange={(e) => {
+                  setAnimeId(e.target.value);
+                  const a = animeList.find((x) => x.id === e.target.value);
+                  if (a && !title) setTitle(a.title);
+                }}
+                className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none"
+              >
+                <option value="">Select anime...</option>
+                {animeList.map((a) => (
+                  <option key={a.id} value={a.id}>{a.title}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Title *</label>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none"
+                placeholder="e.g. Attack on Titan Episode 5"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Episode Label</label>
+              <input
+                value={episodeLabel}
+                onChange={(e) => setEpisodeLabel(e.target.value)}
+                className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none"
+                placeholder="e.g. Episode 5 / S2 E3"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Air Date *</label>
+              <input
+                type="date"
+                value={airDate}
+                onChange={(e) => setAirDate(e.target.value)}
+                className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Air Time</label>
+              <input
+                type="time"
+                value={airTime}
+                onChange={(e) => setAirTime(e.target.value)}
+                className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Description</label>
+              <input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none"
+                placeholder="Brief description..."
+              />
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <button
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+            >
+              {saveMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+              {editId ? "Update" : "Add"}
+            </button>
+            <button onClick={resetForm} className="px-4 py-2 rounded-xl bg-secondary text-foreground text-sm hover:bg-secondary/80">
+              Cancel
+            </button>
+          </div>
+        </motion.div>
+      )}
+
+      {isLoading ? (
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" size={24} /></div>
+      ) : scheduleItems.length === 0 ? (
+        <div className="text-center py-12 rounded-2xl bg-secondary/30 border border-border">
+          <Calendar size={32} className="text-muted-foreground mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">No schedule entries yet</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {scheduleItems.map((item: any) => (
+            <div key={item.id} className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border">
+              <div className="flex-shrink-0 w-20 text-center">
+                <p className="text-xs font-bold text-primary">{item.air_date}</p>
+                {item.air_time && <p className="text-[10px] text-muted-foreground">{item.air_time.slice(0, 5)}</p>}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground line-clamp-1">{item.title}</p>
+                {item.episode_label && <p className="text-xs text-primary">{item.episode_label}</p>}
+                <p className="text-[10px] text-muted-foreground">{(item.anime_series as any)?.title || ""}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => editItem(item)} className="p-2 rounded-lg hover:bg-secondary transition-colors text-muted-foreground">
+                  <Edit size={14} />
+                </button>
+                <button
+                  onClick={() => { if (confirm("Delete this schedule entry?")) deleteMutation.mutate(item.id); }}
+                  className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-destructive"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default AdminDashboard;
