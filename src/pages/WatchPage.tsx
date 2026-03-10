@@ -1,5 +1,5 @@
-import { useParams } from "react-router-dom";
-import { useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useCallback, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
@@ -9,6 +9,7 @@ import { useWatchHistory } from "@/hooks/useWatchHistory";
 
 const WatchPage = () => {
   const { animeId, seasonId, episodeId } = useParams();
+  const navigate = useNavigate();
   const { upsertProgress, history } = useWatchHistory();
 
   // Fetch anime by slug
@@ -103,6 +104,20 @@ const WatchPage = () => {
     [anime?.id, seasonId, episodeId, upsertProgress]
   );
 
+  // Find next episode
+  const nextEpisode = useMemo(() => {
+    if (!episode || episodes.length === 0) return null;
+    const sorted = [...episodes].sort((a, b) => a.episode_number - b.episode_number);
+    const idx = sorted.findIndex((e) => e.id === episode.id);
+    return idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
+  }, [episodes, episode]);
+
+  const handleEnded = useCallback(() => {
+    if (nextEpisode && animeId && seasonId) {
+      navigate(`/watch/${animeId}/${seasonId}/${nextEpisode.id}`);
+    }
+  }, [nextEpisode, animeId, seasonId, navigate]);
+
   if (animeLoading) {
     return (
       <main className="min-h-screen bg-background pt-20 flex items-center justify-center">
@@ -134,6 +149,7 @@ const WatchPage = () => {
               videoUrl={videoUrl || undefined}
               initialProgress={savedProgress?.progress_seconds}
               onProgressUpdate={handleProgressUpdate}
+              onEnded={handleEnded}
             />
             <div className="mt-6">
               <h1 className="font-display text-xl font-bold text-foreground">
