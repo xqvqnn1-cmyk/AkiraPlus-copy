@@ -118,6 +118,7 @@ const WatchPage = () => {
     }
   }, [nextEpisode, animeId, seasonId, navigate]);
 
+  if (animeLoading) {
     return (
       <main className="min-h-screen bg-background pt-20 flex items-center justify-center">
         <Loader2 className="animate-spin text-primary" size={32} />
