@@ -91,7 +91,27 @@ const Index = () => {
     },
   });
 
-  const trending = allAnime.slice(0, 6);
+  // Popular = most watched by users (aggregated from watch_history)
+  const { data: popularIds = [] } = useQuery({
+    queryKey: ["popular_anime_ids"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("watch_history")
+        .select("anime_id");
+      if (error) throw error;
+      // Count occurrences
+      const counts: Record<string, number> = {};
+      (data || []).forEach((h) => { counts[h.anime_id] = (counts[h.anime_id] || 0) + 1; });
+      return Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([id]) => id);
+    },
+  });
+
+  const popular = popularIds.length > 0
+    ? popularIds.map((id) => allAnime.find((a) => a.id === id)).filter(Boolean) as DbAnime[]
+    : allAnime.slice(0, 6);
   const newReleases = allAnime.filter((a) => a.status === "Airing").slice(0, 6);
   const completed = allAnime.filter((a) => a.status === "Completed").slice(0, 6);
 
