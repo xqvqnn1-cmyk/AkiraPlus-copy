@@ -64,6 +64,66 @@ export type Database = {
           },
         ]
       }
+      anime_ratings: {
+        Row: {
+          anime_id: string
+          created_at: string
+          id: string
+          rating: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          anime_id: string
+          created_at?: string
+          id?: string
+          rating: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          anime_id?: string
+          created_at?: string
+          id?: string
+          rating?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      anime_schedule: {
+        Row: {
+          air_date: string
+          air_time: string | null
+          anime_id: string
+          created_at: string
+          description: string | null
+          episode_label: string | null
+          id: string
+          title: string
+        }
+        Insert: {
+          air_date: string
+          air_time?: string | null
+          anime_id: string
+          created_at?: string
+          description?: string | null
+          episode_label?: string | null
+          id?: string
+          title: string
+        }
+        Update: {
+          air_date?: string
+          air_time?: string | null
+          anime_id?: string
+          created_at?: string
+          description?: string | null
+          episode_label?: string | null
+          id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       anime_seasons: {
         Row: {
           anime_id: string
@@ -260,6 +320,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_anime_avg_rating: {
+        Args: { p_anime_id: string }
+        Returns: {
+          avg_rating: number
+          total_ratings: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
