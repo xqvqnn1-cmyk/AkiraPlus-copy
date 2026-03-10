@@ -104,7 +104,20 @@ const WatchPage = () => {
     [anime?.id, seasonId, episodeId, upsertProgress]
   );
 
-  if (animeLoading) {
+  // Find next episode
+  const nextEpisode = useMemo(() => {
+    if (!episode || episodes.length === 0) return null;
+    const sorted = [...episodes].sort((a, b) => a.episode_number - b.episode_number);
+    const idx = sorted.findIndex((e) => e.id === episode.id);
+    return idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
+  }, [episodes, episode]);
+
+  const handleEnded = useCallback(() => {
+    if (nextEpisode && animeId && seasonId) {
+      navigate(`/watch/${animeId}/${seasonId}/${nextEpisode.id}`);
+    }
+  }, [nextEpisode, animeId, seasonId, navigate]);
+
     return (
       <main className="min-h-screen bg-background pt-20 flex items-center justify-center">
         <Loader2 className="animate-spin text-primary" size={32} />
