@@ -14,6 +14,7 @@ interface VideoPlayerProps {
   videoUrl?: string;
   initialProgress?: number;
   onProgressUpdate?: (currentTime: number, duration: number) => void;
+  onEnded?: () => void;
 }
 
 const formatTime = (seconds: number) => {
