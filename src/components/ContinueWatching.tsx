@@ -121,7 +121,7 @@ const ContinueWatching = () => {
                 transition={{ delay: i * 0.05, duration: 0.4 }}
               >
                 <Link
-                  to={`/anime/${item.anime_slug}`}
+                  to={`/watch/${item.anime_slug}/${item.season_id}/${item.episode_id}`}
                   className="group flex gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors"
                 >
                   <div className="relative w-16 h-22 flex-shrink-0 rounded-lg overflow-hidden">

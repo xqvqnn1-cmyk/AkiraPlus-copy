@@ -12,6 +12,8 @@ interface VideoPlayerProps {
   animeSlug: string;
   thumbnail?: string;
   videoUrl?: string;
+  initialProgress?: number;
+  onProgressUpdate?: (currentTime: number, duration: number) => void;
 }
 
 const formatTime = (seconds: number) => {
@@ -20,7 +22,7 @@ const formatTime = (seconds: number) => {
   return `${m}:${s.toString().padStart(2, "0")}`;
 };
 
-const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl }: VideoPlayerProps) => {
+const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl, initialProgress, onProgressUpdate }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -35,6 +37,8 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loading, setLoading] = useState(false);
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const progressSaveInterval = useRef<ReturnType<typeof setInterval>>();
+  const hasRestoredProgress = useRef(false);
 
   const hasVideo = !!videoUrl;
 
@@ -55,10 +59,41 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
     else scheduleHide();
   }, [playing, scheduleHide]);
 
+  // Restore initial progress when video loads
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !initialProgress || hasRestoredProgress.current) return;
+    const handleLoaded = () => {
+      if (!hasRestoredProgress.current && initialProgress > 0 && initialProgress < video.duration - 2) {
+        video.currentTime = initialProgress;
+        hasRestoredProgress.current = true;
+      }
+    };
+    if (video.readyState >= 1) handleLoaded();
+    else video.addEventListener("loadedmetadata", handleLoaded);
+    return () => video.removeEventListener("loadedmetadata", handleLoaded);
+  }, [initialProgress, videoUrl]);
+
+  // Save progress every 10 seconds while playing
+  useEffect(() => {
+    if (progressSaveInterval.current) clearInterval(progressSaveInterval.current);
+    if (playing && onProgressUpdate && videoRef.current) {
+      progressSaveInterval.current = setInterval(() => {
+        const v = videoRef.current;
+        if (v && v.duration) onProgressUpdate(v.currentTime, v.duration);
+      }, 10000);
+    }
+    return () => { if (progressSaveInterval.current) clearInterval(progressSaveInterval.current); };
+  }, [playing, onProgressUpdate]);
+
   const togglePlay = () => {
     if (!videoRef.current || !hasVideo) return;
     if (playing) {
       videoRef.current.pause();
+      // Save progress on pause
+      if (onProgressUpdate && videoRef.current.duration) {
+        onProgressUpdate(videoRef.current.currentTime, videoRef.current.duration);
+      }
     } else {
       videoRef.current.play();
     }
