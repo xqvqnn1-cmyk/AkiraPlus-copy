@@ -10,6 +10,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
 const HeroBanner = () => {
+  const { user } = useAuth();
+  const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
   const { data: dbFeatured } = useQuery({
     queryKey: ["featured_anime"],
     queryFn: async () => {
