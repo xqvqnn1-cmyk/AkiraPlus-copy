@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-type Tab = "anime" | "episodes";
+type Tab = "anime" | "episodes" | "schedule";
 
 const AdminDashboard = () => {
   const { user } = useAuth();
