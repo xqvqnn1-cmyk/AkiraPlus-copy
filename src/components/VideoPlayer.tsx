@@ -23,7 +23,7 @@ const formatTime = (seconds: number) => {
   return `${m}:${s.toString().padStart(2, "0")}`;
 };
 
-const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl, initialProgress, onProgressUpdate }: VideoPlayerProps) => {
+const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl, initialProgress, onProgressUpdate, onEnded }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
