@@ -13,6 +13,7 @@ import LoginPage from "./pages/LoginPage";
 import WatchlistPage from "./pages/WatchlistPage";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
+import AniBot from "./components/AniBot";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <AniBot />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
