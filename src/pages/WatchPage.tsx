@@ -1,5 +1,5 @@
-import { useParams } from "react-router-dom";
-import { useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useCallback, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
