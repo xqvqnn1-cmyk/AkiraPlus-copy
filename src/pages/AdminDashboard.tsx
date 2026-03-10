@@ -85,6 +85,7 @@ const AdminDashboard = () => {
             >
               {tab === "anime" && <AnimeManager />}
               {tab === "episodes" && <EpisodeManager />}
+              {tab === "schedule" && <ScheduleManager />}
             </motion.div>
           </AnimatePresence>
         </motion.div>
