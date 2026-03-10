@@ -82,8 +82,24 @@ const HeroBanner = () => {
               <Link to={`/anime/${anime.id}`} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-secondary text-secondary-foreground font-semibold hover:bg-secondary/80 transition-colors">
                 <Info size={18} /> Details
               </Link>
-              <button className="flex items-center gap-2 p-3 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors">
-                <Plus size={18} />
+              <button
+                onClick={() => {
+                  if (!user) { toast.error("Sign in to add to your list"); return; }
+                  const animeDbId = dbFeatured?.id;
+                  if (!animeDbId) return;
+                  if (isInWatchlist(animeDbId)) {
+                    removeFromWatchlist.mutate(animeDbId, { onSuccess: () => toast.success("Removed from list") });
+                  } else {
+                    addToWatchlist.mutate(animeDbId, { onSuccess: () => toast.success("Added to list!") });
+                  }
+                }}
+                className={`flex items-center gap-2 p-3 rounded-xl transition-colors ${
+                  dbFeatured && isInWatchlist(dbFeatured.id)
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                }`}
+              >
+                {dbFeatured && isInWatchlist(dbFeatured.id) ? <Check size={18} /> : <Plus size={18} />}
               </button>
             </div>
 
