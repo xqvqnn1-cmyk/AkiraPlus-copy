@@ -9,6 +9,7 @@ import { useWatchHistory } from "@/hooks/useWatchHistory";
 
 const WatchPage = () => {
   const { animeId, seasonId, episodeId } = useParams();
+  const navigate = useNavigate();
   const { upsertProgress, history } = useWatchHistory();
 
   // Fetch anime by slug
