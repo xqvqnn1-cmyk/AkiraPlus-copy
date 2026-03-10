@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
-import { Play, Plus, Star, Info } from "lucide-react";
+import { Play, Plus, Check, Star, Info } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import heroBanner from "@/assets/hero-banner.jpg";
 import { featuredAnime as fallbackAnime } from "@/data/animeData";
+import { useWatchlist } from "@/hooks/useWatchlist";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 const HeroBanner = () => {
   const { data: dbFeatured } = useQuery({
