@@ -92,16 +92,20 @@ const ContinueWatching = () => {
   if (!user || isLoading || items.length === 0) return null;
 
   const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    return `${m}m`;
+    if (!seconds || seconds <= 0) return "0:00";
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    if (h > 0) return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+    return `${m}:${s.toString().padStart(2, "0")}`;
   };
 
   return (
     <section className="py-8">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="font-display text-xl md:text-2xl font-bold text-foreground">
-            ▶️ Continue Watching
+          <h2 className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+            <Play size={20} className="text-primary fill-primary" /> Continue Watching
           </h2>
           <button className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 transition-colors font-medium">
             View All <ChevronRight size={16} />
