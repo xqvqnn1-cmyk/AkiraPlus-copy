@@ -122,7 +122,15 @@ export type Database = {
           id?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "anime_schedule_anime_id_fkey"
+            columns: ["anime_id"]
+            isOneToOne: false
+            referencedRelation: "anime_series"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       anime_seasons: {
         Row: {
