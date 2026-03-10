@@ -641,6 +641,7 @@ const EpisodeManager = () => {
       } finally {
         setUploading(false);
         setUploadStep("");
+        setUploadProgress(0);
       }
     },
     onSuccess: () => {
