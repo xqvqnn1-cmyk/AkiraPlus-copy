@@ -37,6 +37,8 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loading, setLoading] = useState(false);
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const progressSaveInterval = useRef<ReturnType<typeof setInterval>>();
+  const hasRestoredProgress = useRef(false);
 
   const hasVideo = !!videoUrl;
 
