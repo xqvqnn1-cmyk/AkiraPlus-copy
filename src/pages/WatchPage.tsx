@@ -1,12 +1,15 @@
 import { useParams } from "react-router-dom";
+import { useCallback } from "react";
 import { Loader2 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { useWatchHistory } from "@/hooks/useWatchHistory";
 
 const WatchPage = () => {
   const { animeId, seasonId, episodeId } = useParams();
+  const { upsertProgress, history } = useWatchHistory();
 
   // Fetch anime by slug
   const { data: anime, isLoading: animeLoading } = useQuery({
@@ -75,13 +78,30 @@ const WatchPage = () => {
       if (!episode?.video_path) return null;
       const { data, error } = await supabase.storage
         .from("videos")
-        .createSignedUrl(episode.video_path, 3600); // 1 hour expiry
+        .createSignedUrl(episode.video_path, 3600);
       if (error) throw error;
       return data.signedUrl;
     },
     enabled: !!episode?.video_path,
-    staleTime: 30 * 60 * 1000, // Cache for 30 min
+    staleTime: 30 * 60 * 1000,
   });
+
+  // Get saved progress for this episode
+  const savedProgress = history.find((h) => h.episode_id === episodeId);
+
+  const handleProgressUpdate = useCallback(
+    (currentTime: number, duration: number) => {
+      if (!anime?.id || !seasonId || !episodeId) return;
+      upsertProgress.mutate({
+        animeId: anime.id,
+        seasonId,
+        episodeId,
+        progressSeconds: Math.floor(currentTime),
+        durationSeconds: Math.floor(duration),
+      });
+    },
+    [anime?.id, seasonId, episodeId, upsertProgress]
+  );
 
   if (animeLoading) {
     return (
@@ -112,6 +132,8 @@ const WatchPage = () => {
               animeSlug={anime.slug}
               thumbnail={episode?.thumbnail_url || anime.poster_url || undefined}
               videoUrl={videoUrl || undefined}
+              initialProgress={savedProgress?.progress_seconds}
+              onProgressUpdate={handleProgressUpdate}
             />
             <div className="mt-6">
               <h1 className="font-display text-xl font-bold text-foreground">
