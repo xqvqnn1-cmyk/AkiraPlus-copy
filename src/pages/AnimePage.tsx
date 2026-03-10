@@ -138,12 +138,7 @@ const AnimePage = () => {
             )}
 
             <div className="flex items-center gap-4 mt-4 flex-wrap">
-              {anime.score && (
-                <div className="flex items-center gap-1">
-                  <Star size={16} className="text-primary fill-primary" />
-                  <span className="font-bold text-foreground">{anime.score}</span>
-                </div>
-              )}
+              {anime.id && <StarRating animeId={anime.id} size={18} />}
               {anime.year && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Calendar size={12} /> {anime.year}
