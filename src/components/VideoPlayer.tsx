@@ -90,6 +90,10 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
     if (!videoRef.current || !hasVideo) return;
     if (playing) {
       videoRef.current.pause();
+      // Save progress on pause
+      if (onProgressUpdate && videoRef.current.duration) {
+        onProgressUpdate(videoRef.current.currentTime, videoRef.current.duration);
+      }
     } else {
       videoRef.current.play();
     }
