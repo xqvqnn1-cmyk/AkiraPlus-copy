@@ -948,10 +948,25 @@ const EpisodeManager = () => {
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="mt-4 p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-center gap-3"
+                      className="mt-4 p-3 rounded-xl bg-primary/5 border border-primary/20 space-y-2"
                     >
-                      <Loader2 size={16} className="animate-spin text-primary" />
-                      <span className="text-sm text-foreground font-medium">{uploadStep}</span>
+                      <div className="flex items-center gap-3">
+                        <Loader2 size={16} className="animate-spin text-primary" />
+                        <span className="text-sm text-foreground font-medium flex-1">{uploadStep}</span>
+                        {uploadStep.includes("video") && uploadProgress > 0 && (
+                          <span className="text-xs font-bold text-primary">{uploadProgress}%</span>
+                        )}
+                      </div>
+                      {uploadStep.includes("video") && (
+                        <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
+                          <motion.div
+                            className="h-full bg-primary rounded-full"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${uploadProgress}%` }}
+                            transition={{ duration: 0.3 }}
+                          />
+                        </div>
+                      )}
                     </motion.div>
                   )}
 
