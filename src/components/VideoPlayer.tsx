@@ -171,6 +171,7 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
           onLoadedMetadata={() => setDuration(videoRef.current?.duration || 0)}
           onWaiting={() => setLoading(true)}
           onCanPlay={() => setLoading(false)}
+          onEnded={() => onEnded?.()}
           preload="metadata"
           playsInline
         />
