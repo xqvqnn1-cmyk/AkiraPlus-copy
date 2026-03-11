@@ -1002,7 +1002,20 @@ const EpisodeManager = () => {
                           <Upload size={24} className="text-muted-foreground mb-1.5" />
                           <span className="text-xs text-muted-foreground">Click to upload</span>
                           <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM, MKV</span>
-                          <input type="file" accept="video/*" className="hidden" onChange={(e) => setVideoFile(e.target.files?.[0] || null)} />
+                          <input type="file" accept="video/*" className="hidden" onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setVideoFile(file);
+                            if (file) {
+                              const video = document.createElement("video");
+                              video.preload = "metadata";
+                              video.onloadedmetadata = () => {
+                                URL.revokeObjectURL(video.src);
+                                const mins = Math.round(video.duration / 60);
+                                if (mins > 0) setForm((f) => ({ ...f, duration_minutes: String(mins) }));
+                              };
+                              video.src = URL.createObjectURL(file);
+                            }
+                          }} />
                         </label>
                       )}
                     </div>
