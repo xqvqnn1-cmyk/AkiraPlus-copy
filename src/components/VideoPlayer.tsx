@@ -448,7 +448,7 @@ const VideoPlayer = ({
       {/* Center play button */}
       {!loading && !playingAd && (
         <button onClick={togglePlay} className="absolute inset-0 flex items-center justify-center z-[5]">
-          <div className={`p-5 rounded-full bg-primary/90 text-primary-foreground backdrop-blur-sm transition-all ${showControls && !playing ? "scale-100 opacity-100" : playing && showControls ? "scale-90 opacity-70" : "scale-90 opacity-0"}`}>
+          <div className={`p-5 rounded-2xl bg-white/10 backdrop-blur-2xl border border-white/15 text-white shadow-[0_8px_32px_hsl(0_0%_0%/0.5)] transition-all duration-300 ${showControls && !playing ? "scale-100 opacity-100" : playing && showControls ? "scale-90 opacity-60" : "scale-90 opacity-0"}`}>
             {playing ? <Pause size={32} /> : <Play size={32} fill="currentColor" />}
           </div>
         </button>
