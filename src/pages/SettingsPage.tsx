@@ -242,14 +242,13 @@ const SettingsPage = () => {
           {/* Language */}
           <section className="rounded-2xl border border-border bg-card p-6 mb-6">
             <h2 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <Globe size={18} className="text-primary" /> Language
+              <Globe size={18} className="text-primary" /> {t("language")}
             </h2>
             <p className="text-sm text-muted-foreground mb-3">Select your preferred subtitle & UI language.</p>
             <select
-              value={language}
+              value={lang}
               onChange={(e) => {
-                setLanguage(e.target.value);
-                localStorage.setItem("preferred_language", e.target.value);
+                setLang(e.target.value);
                 toast.success("Language preference saved");
               }}
               className="w-full max-w-xs bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50 border border-border"
