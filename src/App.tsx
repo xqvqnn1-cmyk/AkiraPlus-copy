@@ -12,6 +12,7 @@ import BrowsePage from "./pages/BrowsePage";
 import LoginPage from "./pages/LoginPage";
 import WatchlistPage from "./pages/WatchlistPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import ModDashboard from "./pages/ModDashboard";
 import SettingsPage from "./pages/SettingsPage";
 import SchedulePage from "./pages/SchedulePage";
 import FAQPage from "./pages/FAQPage";
@@ -41,6 +42,7 @@ const App = () => (
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/mod" element={<ModDashboard />} />
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

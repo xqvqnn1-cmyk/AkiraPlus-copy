@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings, Sun, Moon } from "lucide-react";
+import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings, Sun, Moon, MessageSquare } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useIsMod } from "@/hooks/useIsMod";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/useTheme";
 
@@ -26,6 +27,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { isAdmin } = useIsAdmin();
+  const { isMod } = useIsMod();
   const { theme, toggleTheme } = useTheme();
 
   const handleSignOut = async () => {
@@ -101,6 +103,11 @@ const Navbar = () => {
               {isAdmin && (
                 <Link to="/admin" className="p-2.5 rounded-xl text-primary hover:bg-primary/10 transition-all" title="Admin">
                   <Shield size={16} />
+                </Link>
+              )}
+              {isMod && !isAdmin && (
+                <Link to="/mod" className="p-2.5 rounded-xl text-accent hover:bg-accent/10 transition-all" title="Mod Panel">
+                  <MessageSquare size={16} />
                 </Link>
               )}
               <Link to="/settings" className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all" title="Settings">
