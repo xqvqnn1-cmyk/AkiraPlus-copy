@@ -13,8 +13,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import SupportManager from "@/components/admin/SupportManager";
+import PremiumManager from "@/components/admin/PremiumManager";
 
-type Tab = "anime" | "episodes" | "schedule" | "support";
+type Tab = "anime" | "episodes" | "schedule" | "premium" | "support";
 
 const AdminDashboard = () => {
   const { user } = useAuth();
