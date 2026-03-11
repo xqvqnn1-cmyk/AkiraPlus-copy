@@ -757,7 +757,7 @@ const EpisodeManager = () => {
   const resetEpisodeForm = () => {
     setShowForm(false);
     setEditEpisodeId(null);
-    setForm({ title: "", description: "", episode_number: String((episodes?.length || 0) + 1), duration_minutes: "24" });
+    setForm({ title: "", description: "", episode_number: String((episodes?.length || 0) + 1), duration_minutes: "24", skip_intro_start: "", skip_intro_end: "" });
     setThumbnailFile(null);
     setThumbnailPreview(null);
     setVideoFile(null);
