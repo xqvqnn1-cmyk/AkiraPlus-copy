@@ -530,6 +530,18 @@ const AnimeManager = () => {
   );
 };
 
+// Duration parsing helpers (supports "mm:ss" or plain minutes)
+const parseDurationToSeconds = (val: string): number => {
+  if (val.includes(":")) {
+    const [m, s] = val.split(":").map(Number);
+    return (m || 0) * 60 + (s || 0);
+  }
+  return (parseInt(val) || 0) * 60;
+};
+const parseDurationToMinutes = (val: string): number => {
+  return Math.round(parseDurationToSeconds(val) / 60) || 1;
+};
+
 // ─── Episode Manager ─────────────────────────────────────────
 
 const EpisodeManager = () => {

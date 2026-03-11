@@ -144,12 +144,14 @@ const WatchPage = () => {
 
       // Auto-sync duration_minutes once per session when real duration is known
       if (!durationSynced.current && duration > 0 && episode) {
+        const realSeconds = Math.round(duration);
         const realMinutes = Math.round(duration / 60);
-        if (realMinutes > 0 && realMinutes !== (episode.duration_minutes || 24)) {
+        const storedSeconds = (episode as any).duration_seconds;
+        if (realSeconds > 0 && realSeconds !== storedSeconds) {
           durationSynced.current = true;
           supabase
             .from("anime_episodes")
-            .update({ duration_minutes: realMinutes })
+            .update({ duration_minutes: realMinutes, duration_seconds: realSeconds } as any)
             .eq("id", episodeId)
             .then(({ error }) => {
               if (error) console.error("Duration sync failed:", error);

@@ -73,9 +73,9 @@ const EpisodeList = ({ episodes, animeSlug, seasonId, currentEpisodeId }: Episod
               </div>
               <p className="text-sm font-medium text-foreground mt-0.5 line-clamp-2">{ep.title}</p>
               <div className="flex items-center gap-3 mt-1.5">
-                {ep.duration_minutes && (
+                {formatDuration(ep) && (
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock size={10} /> {ep.duration_minutes}m
+                    <Clock size={10} /> {formatDuration(ep)}
                   </span>
                 )}
               </div>
