@@ -15,6 +15,7 @@ const SettingsPage = () => {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [language, setLanguage] = useState(() => localStorage.getItem("preferred_language") || "en");
 
   // Fetch profile
   const { data: profile, isLoading } = useQuery({
