@@ -30,6 +30,8 @@ const Navbar = () => {
   const { isAdmin } = useIsAdmin();
   const { isMod } = useIsMod();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
+  const navLinks = navLinkKeys.map((l) => ({ to: l.to, label: t(l.key) }));
 
   const handleSignOut = async () => {
     await signOut();
