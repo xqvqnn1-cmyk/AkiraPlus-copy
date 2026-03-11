@@ -26,6 +26,8 @@ interface VideoPlayerProps {
   autoPlay?: boolean;
   ads?: AdBreak[];
   isPremium?: boolean;
+  skipIntroStart?: number | null;
+  skipIntroEnd?: number | null;
   onProgressUpdate?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
 }
