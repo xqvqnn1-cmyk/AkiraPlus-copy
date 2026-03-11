@@ -202,6 +202,9 @@ const WatchPage = () => {
               onEnded={handleEnded}
             />
             <div className="mt-4">
+              <PremiumBanner />
+            </div>
+            <div className="mt-4">
               <AdBanner placement="video" />
             </div>
             <div className="mt-6">
@@ -217,6 +220,7 @@ const WatchPage = () => {
                 </p>
               )}
             </div>
+            {episodeId && <CommentSection episodeId={episodeId} />}
           </div>
 
           {/* Episode list sidebar */}
