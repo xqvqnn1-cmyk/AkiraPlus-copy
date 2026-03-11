@@ -4,7 +4,7 @@ import {
   Plus, Trash2, Edit, Upload, Film, Tv, LayoutDashboard,
   X, Save, Loader2, ImagePlus, Play, Clock,
   Video, Image as ImageIcon, Search, ChevronRight,
-  Layers, Calendar, Star, Globe, Sparkles,
+  Layers, Calendar, Star, Globe, Users, AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -13,10 +13,53 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import SupportManager from "@/components/admin/SupportManager";
-import PremiumManager from "@/components/admin/PremiumManager";
+import UserManager from "@/components/admin/UserManager";
 import AdManager from "@/components/admin/AdManager";
 
-type Tab = "anime" | "episodes" | "schedule" | "ads" | "premium" | "support";
+type Tab = "anime" | "episodes" | "schedule" | "ads" | "users" | "support";
+
+type ConfirmAction = {
+  title: string;
+  message: string;
+  onConfirm: () => void;
+};
+
+const InlineConfirmDialog = ({ action, onClose }: { action: ConfirmAction; onClose: () => void }) => (
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    className="fixed inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-sm"
+    onClick={onClose}
+  >
+    <motion.div
+      initial={{ scale: 0.95, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      exit={{ scale: 0.95, opacity: 0 }}
+      onClick={(e) => e.stopPropagation()}
+      className="bg-card border border-border rounded-2xl p-6 shadow-2xl max-w-sm w-full mx-4"
+    >
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-xl bg-destructive/10">
+          <AlertTriangle size={18} className="text-destructive" />
+        </div>
+        <h3 className="font-semibold text-foreground">{action.title}</h3>
+      </div>
+      <p className="text-sm text-muted-foreground mb-6">{action.message}</p>
+      <div className="flex gap-3 justify-end">
+        <button onClick={onClose} className="px-4 py-2 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+          Cancel
+        </button>
+        <button
+          onClick={() => { action.onConfirm(); onClose(); }}
+          className="px-4 py-2 rounded-xl bg-destructive text-destructive-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+        >
+          Confirm
+        </button>
+      </div>
+    </motion.div>
+  </motion.div>
+);
 
 const AdminDashboard = () => {
   const { user } = useAuth();
