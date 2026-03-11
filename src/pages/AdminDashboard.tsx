@@ -1105,7 +1105,7 @@ const EpisodeManager = () => {
                     <div className="flex items-center gap-3 mt-1">
                       {ep.duration_minutes && (
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                          <Clock size={10} /> {ep.duration_minutes}m
+                          <Clock size={10} /> {(ep as any).duration_seconds ? `${Math.floor((ep as any).duration_seconds / 60)}m ${((ep as any).duration_seconds % 60).toString().padStart(2, "0")}s` : `${ep.duration_minutes}m`}
                         </span>
                       )}
                       <span className={`flex items-center gap-1 text-[11px] font-medium ${ep.video_path ? "text-green-400" : "text-muted-foreground/50"}`}>
