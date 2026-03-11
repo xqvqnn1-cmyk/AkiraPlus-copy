@@ -239,13 +239,16 @@ const AdManager = () => {
           ? calcAutoTrigger(episodeDurationSec, ads.length)
           : parseInt(manualTrigger) || 0;
 
-        const { error } = await supabase.from("episode_ads").insert({
+        const payload = {
           episode_id: selectedEpisode,
           trigger_at_seconds: triggerAt,
           duration_seconds: duration,
           video_path: videoPath,
           title: adForm.title || (useLibraryAd ? selectedLibraryAd?.title : null) || null,
-        } as any);
+        };
+        console.log("Inserting ad:", payload);
+        const { error, data: insertedData } = await supabase.from("episode_ads").insert(payload as any).select();
+        console.log("Insert result:", { error, insertedData });
         if (error) throw error;
       } finally {
         setUploading(false);
@@ -311,13 +314,16 @@ const AdManager = () => {
           }
           usedTimes.add(triggerAt);
 
-          await supabase.from("episode_ads").insert({
+          const adPayload = {
             episode_id: ep.id,
             trigger_at_seconds: triggerAt,
             duration_seconds: ad.duration,
             video_path: ad.path,
             title: ad.name,
-          } as any);
+          };
+          console.log("Bulk inserting ad:", adPayload);
+          const { error: insertError } = await supabase.from("episode_ads").insert(adPayload as any);
+          if (insertError) console.error("Bulk ad insert error:", insertError);
 
           completed++;
           setBulkProgress({ current: completed, total: totalOps });

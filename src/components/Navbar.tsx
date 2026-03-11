@@ -7,12 +7,13 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsMod } from "@/hooks/useIsMod";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/useTheme";
+import { useI18n } from "@/hooks/useI18n";
 
-const navLinks = [
-  { to: "/", label: "Home" },
-  { to: "/browse", label: "Browse" },
-  { to: "/schedule", label: "Schedule" },
-  { to: "/watchlist", label: "My List" },
+const navLinkKeys = [
+  { to: "/", key: "home" },
+  { to: "/browse", key: "browse" },
+  { to: "/schedule", key: "schedule" },
+  { to: "/watchlist", key: "myList" },
 ];
 
 const Navbar = () => {
@@ -29,6 +30,8 @@ const Navbar = () => {
   const { isAdmin } = useIsAdmin();
   const { isMod } = useIsMod();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
+  const navLinks = navLinkKeys.map((l) => ({ to: l.to, label: t(l.key) }));
 
   const handleSignOut = async () => {
     await signOut();
@@ -134,7 +137,7 @@ const Navbar = () => {
               className="hidden sm:flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-all glow-sm"
             >
               <User size={14} />
-              Sign In
+              {t("signIn")}
             </Link>
           )}
           <button
@@ -162,7 +165,7 @@ const Navbar = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search anime..."
+                  placeholder={t("searchAnime")}
                   className="w-full bg-secondary/60 rounded-xl pl-11 pr-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 outline-none focus:ring-2 focus:ring-primary/30 transition-all"
                 />
               </div>
@@ -236,20 +239,20 @@ const Navbar = () => {
               {user ? (
                 <>
                   <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium">
-                    <Settings size={16} /> Settings
+                    <Settings size={16} /> {t("settings")}
                   </Link>
                   <button
                     onClick={toggleTheme}
                     className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium"
                   >
                     {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                    {theme === "dark" ? "Light Mode" : "Dark Mode"}
+                    {theme === "dark" ? t("lightMode") : t("darkMode")}
                   </button>
                   <button
                     onClick={() => { handleSignOut(); setMobileOpen(false); }}
                     className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium mt-1"
                   >
-                    <LogOut size={16} /> Sign Out
+                    <LogOut size={16} /> {t("signOut")}
                   </button>
                 </>
               ) : (

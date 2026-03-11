@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Play, Plus, Check, Star, Info } from "lucide-react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
+import { useI18n } from "@/hooks/useI18n";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import heroBanner from "@/assets/hero-banner.jpg";
@@ -12,6 +13,7 @@ import { toast } from "sonner";
 
 const HeroBanner = () => {
   const { user } = useAuth();
+  const { t } = useI18n();
   const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
   const { data: dbFeatured } = useQuery({
     queryKey: ["featured_anime"],
@@ -74,7 +76,7 @@ const HeroBanner = () => {
         <div className="max-w-2xl">
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
             <div className="flex items-center gap-3 mb-5">
-              <span className="px-3 py-1 rounded-lg bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm">Featured</span>
+              <span className="px-3 py-1 rounded-lg bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm">{t("featured")}</span>
               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card/60 backdrop-blur-sm border border-border/30">
                 <Star size={12} className="text-primary fill-primary" />
                 <span className="text-xs font-bold text-foreground">{anime.score}</span>
@@ -88,10 +90,10 @@ const HeroBanner = () => {
 
             <div className="flex items-center gap-3 flex-wrap">
               <Link to={`/anime/${anime.id}`} className="flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold hover:opacity-90 transition-all glow-primary text-sm">
-                <Play size={16} fill="currentColor" /> Start Watching
+                <Play size={16} fill="currentColor" /> {t("startWatching")}
               </Link>
               <Link to={`/anime/${anime.id}`} className="flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card/60 backdrop-blur-sm text-foreground font-semibold hover:bg-card/80 transition-all border border-border/40 text-sm">
-                <Info size={16} /> Details
+                <Info size={16} /> {t("details")}
               </Link>
               <button
                 onClick={() => {

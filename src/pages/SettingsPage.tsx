@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { useI18n } from "@/hooks/useI18n";
 import Footer from "@/components/Footer";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
@@ -15,7 +16,7 @@ const SettingsPage = () => {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [language, setLanguage] = useState(() => localStorage.getItem("preferred_language") || "en");
+  const { t, lang, setLang } = useI18n();
 
   // Fetch profile
   const { data: profile, isLoading } = useQuery({
@@ -150,12 +151,12 @@ const SettingsPage = () => {
     <main className="min-h-screen bg-background pt-20 pb-12">
       <div className="container mx-auto px-4 max-w-2xl">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="font-display text-2xl font-bold text-foreground mb-8">Settings</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground mb-8">{t("settings")}</h1>
 
           {/* Profile Section */}
           <section className="rounded-2xl border border-border bg-card p-6 mb-6">
             <h2 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <User size={18} className="text-primary" /> Profile
+              <User size={18} className="text-primary" /> {t("profile")}
             </h2>
             <div className="space-y-4">
               {/* Avatar Upload */}
@@ -191,7 +192,7 @@ const SettingsPage = () => {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Username</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("username")}</label>
                 <input
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -200,7 +201,7 @@ const SettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Bio</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("bio")}</label>
                 <textarea
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
@@ -215,7 +216,7 @@ const SettingsPage = () => {
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 {updateProfile.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                Save Changes
+                {t("saveChanges")}
               </button>
             </div>
           </section>
@@ -223,7 +224,7 @@ const SettingsPage = () => {
           {/* Watch History */}
           <section className="rounded-2xl border border-border bg-card p-6 mb-6">
             <h2 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <History size={18} className="text-primary" /> Watch History
+              <History size={18} className="text-primary" /> {t("watchHistory")}
             </h2>
             <p className="text-sm text-muted-foreground mb-4">
               You have {historyItems.length} entries in your watch history.
@@ -234,21 +235,20 @@ const SettingsPage = () => {
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-destructive/10 text-destructive text-sm font-medium hover:bg-destructive/20 transition-colors disabled:opacity-40"
             >
               {clearHistory.isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-              Clear All History
+              {t("clearAllHistory")}
             </button>
           </section>
 
           {/* Language */}
           <section className="rounded-2xl border border-border bg-card p-6 mb-6">
             <h2 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <Globe size={18} className="text-primary" /> Language
+              <Globe size={18} className="text-primary" /> {t("language")}
             </h2>
             <p className="text-sm text-muted-foreground mb-3">Select your preferred subtitle & UI language.</p>
             <select
-              value={language}
+              value={lang}
               onChange={(e) => {
-                setLanguage(e.target.value);
-                localStorage.setItem("preferred_language", e.target.value);
+                setLang(e.target.value);
                 toast.success("Language preference saved");
               }}
               className="w-full max-w-xs bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50 border border-border"
@@ -268,7 +268,7 @@ const SettingsPage = () => {
 
           {/* Danger Zone */}
           <section className="rounded-2xl border border-destructive/30 bg-card p-6">
-            <h2 className="font-display text-lg font-bold text-destructive mb-4">Danger Zone</h2>
+            <h2 className="font-display text-lg font-bold text-destructive mb-4">{t("dangerZone")}</h2>
             <p className="text-sm text-muted-foreground mb-4">
               Deleting your account is permanent and cannot be undone.
             </p>
@@ -276,7 +276,7 @@ const SettingsPage = () => {
               onClick={deleteAccount}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-destructive text-destructive-foreground text-sm font-medium hover:opacity-90 transition-opacity"
             >
-              <Trash2 size={14} /> Delete Account
+              <Trash2 size={14} /> {t("deleteAccount")}
             </button>
           </section>
         </motion.div>

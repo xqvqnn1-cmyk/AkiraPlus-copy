@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { Play, ChevronRight, Flame, Sparkles, Trophy, Loader2 } from "lucide-react";
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
+import { useI18n } from "@/hooks/useI18n";
 
 type DbAnime = {
   id: string;
@@ -60,7 +61,7 @@ const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => {
   );
 };
 
-const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => {
+const DbAnimeRow = ({ title, icon, anime, isLoading, viewAllLabel }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean; viewAllLabel: string }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: "-60px" });
 
@@ -77,7 +78,7 @@ const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: R
           {icon} {title}
         </motion.h2>
         <Link to="/browse" className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/10">
-          View All <ChevronRight size={14} />
+          {viewAllLabel} <ChevronRight size={14} />
         </Link>
       </div>
       {isLoading ? (
@@ -97,6 +98,7 @@ const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: R
 };
 
 const Index = () => {
+  const { t } = useI18n();
   const { data: allAnime = [], isLoading } = useQuery({
     queryKey: ["home_anime"],
     queryFn: async () => {
@@ -139,9 +141,9 @@ const Index = () => {
         <div className="container mx-auto px-4 py-4">
           <AdBanner />
         </div>
-        <DbAnimeRow title="Popular" icon={<Flame size={22} className="text-orange-500" />} anime={popular} isLoading={isLoading} />
-        <DbAnimeRow title="New Releases" icon={<Sparkles size={22} className="text-primary" />} anime={newReleases} isLoading={isLoading} />
-        <DbAnimeRow title="Completed Series" icon={<Trophy size={22} className="text-yellow-500" />} anime={completed} isLoading={isLoading} />
+        <DbAnimeRow title={t("popular")} icon={<Flame size={22} className="text-orange-500" />} anime={popular} isLoading={isLoading} viewAllLabel={t("viewAll")} />
+        <DbAnimeRow title={t("newReleases")} icon={<Sparkles size={22} className="text-primary" />} anime={newReleases} isLoading={isLoading} viewAllLabel={t("viewAll")} />
+        <DbAnimeRow title={t("completedSeries")} icon={<Trophy size={22} className="text-yellow-500" />} anime={completed} isLoading={isLoading} viewAllLabel={t("viewAll")} />
       </div>
       <Footer />
     </main>
