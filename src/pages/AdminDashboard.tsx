@@ -46,6 +46,7 @@ const AdminDashboard = () => {
     { id: "anime", label: "Anime Series", icon: <Tv size={16} /> },
     { id: "episodes", label: "Seasons & Episodes", icon: <Film size={16} /> },
     { id: "schedule", label: "Schedule", icon: <Calendar size={16} /> },
+    { id: "ads", label: "Ads", icon: <Play size={16} /> },
     { id: "premium", label: "Premium", icon: <Sparkles size={16} /> },
     { id: "support", label: "Support", icon: <Clock size={16} /> },
   ];
