@@ -39,10 +39,7 @@ const ConfirmDialog = ({ action, onClose }: { action: ConfirmAction; onClose: ()
       </div>
       <p className="text-sm text-muted-foreground mb-6">{action.message}</p>
       <div className="flex gap-3 justify-end">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-        >
+        <button onClick={onClose} className="px-4 py-2 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
           Cancel
         </button>
         <button
@@ -91,6 +88,22 @@ const SupportManager = () => {
       const profileMap = Object.fromEntries((profiles || []).map((p) => [p.user_id, p]));
       const chatMap = Object.fromEntries((chats || []).map((c: any) => [c.user_id, c]));
 
+      // Collect claimed_by IDs to resolve mod names
+      const claimedByIds = [...new Set(
+        Object.values(chatMap)
+          .map((c: any) => c.claimed_by)
+          .filter(Boolean)
+      )] as string[];
+
+      let modProfileMap: Record<string, any> = {};
+      if (claimedByIds.length > 0) {
+        const { data: modProfiles } = await supabase
+          .from("profiles")
+          .select("user_id, username, avatar_url")
+          .in("user_id", claimedByIds);
+        modProfileMap = Object.fromEntries((modProfiles || []).map((p) => [p.user_id, p]));
+      }
+
       return userIds.map((uid) => ({
         user_id: uid,
         username: profileMap[uid]?.username || "User",
@@ -98,6 +111,9 @@ const SupportManager = () => {
         bio: profileMap[uid]?.bio || null,
         last_message_at: seen.get(uid)!,
         claimed_by: chatMap[uid]?.claimed_by || null,
+        claimed_by_name: chatMap[uid]?.claimed_by
+          ? modProfileMap[chatMap[uid].claimed_by]?.username || "Unknown Mod"
+          : null,
         is_locked: chatMap[uid]?.is_locked || false,
       }));
     },
@@ -175,7 +191,6 @@ const SupportManager = () => {
     mutationFn: async (userId: string) => {
       const { error } = await supabase.from("support_messages").delete().eq("user_id", userId);
       if (error) throw error;
-      // Also remove chat metadata
       await supabase.from("support_chats").delete().eq("user_id", userId);
     },
     onSuccess: () => {
@@ -188,7 +203,6 @@ const SupportManager = () => {
 
   const toggleLock = useMutation({
     mutationFn: async ({ userId, lock }: { userId: string; lock: boolean }) => {
-      // Upsert support_chats
       const { error } = await supabase.from("support_chats").upsert(
         { user_id: userId, is_locked: lock } as any,
         { onConflict: "user_id" }
@@ -277,11 +291,17 @@ const SupportManager = () => {
                     <div className="flex items-center gap-1.5">
                       <p className="text-sm font-medium text-foreground truncate">{c.username}</p>
                       {c.is_locked && <Lock size={10} className="text-destructive flex-shrink-0" />}
-                      {c.claimed_by && <UserCheck size={10} className="text-primary flex-shrink-0" />}
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
-                      {new Date(c.last_message_at).toLocaleDateString()}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-[10px] text-muted-foreground">
+                        {new Date(c.last_message_at).toLocaleDateString()}
+                      </p>
+                      {c.claimed_by && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
+                          {c.claimed_by_name}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <ChevronRight size={14} className="text-muted-foreground" />
                 </button>
@@ -301,7 +321,7 @@ const SupportManager = () => {
             </div>
           ) : (
             <>
-              {/* Chat header with user profile & actions */}
+              {/* Chat header */}
               <div className="px-4 py-3 border-b border-border">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -325,12 +345,11 @@ const SupportManager = () => {
                     )}
                     {selectedConvo?.claimed_by && (
                       <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
-                        <UserCheck size={8} /> Claimed
+                        <UserCheck size={8} /> {selectedConvo.claimed_by_name}
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    {/* Claim / Unclaim */}
                     {!selectedConvo?.claimed_by ? (
                       <button
                         onClick={() => claimChat.mutate(selectedUserId)}
@@ -348,7 +367,6 @@ const SupportManager = () => {
                         <UserCheck size={14} />
                       </button>
                     ) : null}
-                    {/* Lock / Unlock */}
                     {isAdmin && (
                       <button
                         onClick={() => toggleLock.mutate({ userId: selectedUserId, lock: !selectedConvo?.is_locked })}
@@ -358,7 +376,6 @@ const SupportManager = () => {
                         {selectedConvo?.is_locked ? <Unlock size={14} /> : <Lock size={14} />}
                       </button>
                     )}
-                    {/* Delete chat */}
                     {isAdmin && (
                       <button
                         onClick={() => setConfirmAction({
@@ -401,7 +418,6 @@ const SupportManager = () => {
                           {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </p>
                       </div>
-                      {/* Delete message button */}
                       {isAdmin && (
                         <button
                           onClick={() => setConfirmAction({

@@ -52,35 +52,36 @@ const HeroBanner = () => {
   const bgImage = anime.poster_url || heroBanner;
 
   return (
-    <section className="relative w-full h-[85vh] min-h-[500px] overflow-hidden">
+    <section className="relative w-full h-[90vh] min-h-[550px] overflow-hidden">
       <div className="absolute inset-0">
-        <img src={bgImage} alt="Featured anime" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/30" />
+        <img src={bgImage} alt="Featured anime" className="w-full h-full object-cover scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-background/40" />
+        <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-background to-transparent" />
       </div>
 
-      <div className="relative container mx-auto h-full flex items-end pb-20 px-4">
+      <div className="relative container mx-auto h-full flex items-end pb-24 px-4">
         <div className="max-w-2xl">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="px-3 py-1 rounded-md bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider">Featured</span>
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <Star size={14} className="text-primary fill-primary" />
-                <span className="font-semibold text-foreground">{anime.score}</span>
+          <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
+            <div className="flex items-center gap-3 mb-5">
+              <span className="px-3 py-1 rounded-lg bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm">Featured</span>
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card/60 backdrop-blur-sm border border-border/30">
+                <Star size={12} className="text-primary fill-primary" />
+                <span className="text-xs font-bold text-foreground">{anime.score}</span>
               </div>
-              <span className="text-xs text-muted-foreground px-2 py-0.5 rounded border border-border">{anime.rating}</span>
+              <span className="text-[10px] text-muted-foreground px-2 py-1 rounded-lg bg-card/40 backdrop-blur-sm border border-border/30 font-medium">{anime.rating}</span>
             </div>
 
-            <h1 className="font-display text-4xl md:text-6xl font-bold text-foreground mb-2 leading-tight">{anime.title}</h1>
-            {anime.japaneseTitle && <p className="text-sm text-muted-foreground font-medium mb-4">{anime.japaneseTitle}</p>}
-            <p className="text-muted-foreground text-sm md:text-base line-clamp-3 mb-8 max-w-lg">{anime.description}</p>
+            <h1 className="font-display text-5xl md:text-7xl font-bold text-foreground mb-3 leading-[0.95] tracking-tight">{anime.title}</h1>
+            {anime.japaneseTitle && <p className="text-sm text-muted-foreground/70 font-medium mb-5 tracking-wide">{anime.japaneseTitle}</p>}
+            <p className="text-muted-foreground text-sm md:text-base line-clamp-3 mb-8 max-w-lg leading-relaxed">{anime.description}</p>
 
             <div className="flex items-center gap-3 flex-wrap">
-              <Link to={`/anime/${anime.id}`} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-opacity glow-primary">
-                <Play size={18} fill="currentColor" /> Start Watching
+              <Link to={`/anime/${anime.id}`} className="flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold hover:opacity-90 transition-all glow-primary text-sm">
+                <Play size={16} fill="currentColor" /> Start Watching
               </Link>
-              <Link to={`/anime/${anime.id}`} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-secondary text-secondary-foreground font-semibold hover:bg-secondary/80 transition-colors">
-                <Info size={18} /> Details
+              <Link to={`/anime/${anime.id}`} className="flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card/60 backdrop-blur-sm text-foreground font-semibold hover:bg-card/80 transition-all border border-border/40 text-sm">
+                <Info size={16} /> Details
               </Link>
               <button
                 onClick={() => {
@@ -93,19 +94,21 @@ const HeroBanner = () => {
                     addToWatchlist.mutate(animeDbId, { onSuccess: () => toast.success("Added to list!") });
                   }
                 }}
-                className={`flex items-center gap-2 p-3 rounded-xl transition-colors ${
+                className={`flex items-center gap-2 p-3.5 rounded-2xl transition-all border ${
                   dbFeatured && isInWatchlist(dbFeatured.id)
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                    ? "bg-primary/20 text-primary border-primary/30"
+                    : "bg-card/60 backdrop-blur-sm text-foreground border-border/40 hover:bg-card/80"
                 }`}
               >
-                {dbFeatured && isInWatchlist(dbFeatured.id) ? <Check size={18} /> : <Plus size={18} />}
+                {dbFeatured && isInWatchlist(dbFeatured.id) ? <Check size={16} /> : <Plus size={16} />}
               </button>
             </div>
 
-            <div className="flex items-center gap-4 mt-6">
-              {anime.genres.map((genre) => (
-                <span key={genre} className="text-xs text-muted-foreground">{genre}</span>
+            <div className="flex items-center gap-3 mt-7">
+              {anime.genres.map((genre, i) => (
+                <span key={genre} className="text-xs text-muted-foreground/60 font-medium">
+                  {i > 0 && <span className="mr-3">·</span>}{genre}
+                </span>
               ))}
             </div>
           </motion.div>
