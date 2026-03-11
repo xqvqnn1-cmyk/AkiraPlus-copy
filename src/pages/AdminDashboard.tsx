@@ -1010,8 +1010,10 @@ const EpisodeManager = () => {
                               video.preload = "metadata";
                               video.onloadedmetadata = () => {
                                 URL.revokeObjectURL(video.src);
-                                const mins = Math.round(video.duration / 60);
-                                if (mins > 0) setForm((f) => ({ ...f, duration_minutes: String(mins) }));
+                                const totalSecs = Math.round(video.duration);
+                                const mins = Math.floor(totalSecs / 60);
+                                const secs = totalSecs % 60;
+                                setForm((f) => ({ ...f, duration_minutes: `${mins}:${secs.toString().padStart(2, "0")}` }));
                               };
                               video.src = URL.createObjectURL(file);
                             }
