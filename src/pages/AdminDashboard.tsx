@@ -740,7 +740,7 @@ const EpisodeManager = () => {
       title: ep.title || "",
       description: ep.description || "",
       episode_number: String(ep.episode_number),
-      duration_minutes: String(ep.duration_minutes || 24),
+      duration_minutes: ep.duration_seconds ? `${Math.floor(ep.duration_seconds / 60)}:${(ep.duration_seconds % 60).toString().padStart(2, "0")}` : String(ep.duration_minutes || 24),
     });
     setThumbnailFile(null);
     setThumbnailPreview(ep.thumbnail_url || null);
