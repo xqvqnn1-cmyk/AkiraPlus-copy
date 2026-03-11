@@ -93,7 +93,8 @@ const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: R
       )}
     </div>
   </section>
-);
+  );
+};
 
 const Index = () => {
   const { data: allAnime = [], isLoading } = useQuery({
