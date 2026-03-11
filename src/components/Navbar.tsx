@@ -7,12 +7,13 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsMod } from "@/hooks/useIsMod";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/useTheme";
+import { useI18n } from "@/hooks/useI18n";
 
-const navLinks = [
-  { to: "/", label: "Home" },
-  { to: "/browse", label: "Browse" },
-  { to: "/schedule", label: "Schedule" },
-  { to: "/watchlist", label: "My List" },
+const navLinkKeys = [
+  { to: "/", key: "home" },
+  { to: "/browse", key: "browse" },
+  { to: "/schedule", key: "schedule" },
+  { to: "/watchlist", key: "myList" },
 ];
 
 const Navbar = () => {
