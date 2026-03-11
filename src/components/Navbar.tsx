@@ -106,6 +106,13 @@ const Navbar = () => {
               <Link to="/settings" className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all" title="Settings">
                 <Settings size={16} />
               </Link>
+              <button
+                onClick={toggleTheme}
+                className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all"
+                title={theme === "dark" ? "Light mode" : "Dark mode"}
+              >
+                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              </button>
               <span className="text-xs text-muted-foreground truncate max-w-[100px] px-2">{user.email}</span>
               <button
                 onClick={handleSignOut}
