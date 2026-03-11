@@ -50,9 +50,6 @@ const HeroBanner = () => {
         poster_url: null,
       };
 
-  const bgImage = anime.poster_url || heroBanner;
-
-  return (
   const sectionRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -61,6 +58,8 @@ const HeroBanner = () => {
   const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "25%"]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
   const contentY = useTransform(scrollYProgress, [0, 0.5], [0, -60]);
+
+  const bgImage = anime.poster_url || heroBanner;
 
   return (
     <section ref={sectionRef} className="relative w-full h-[90vh] min-h-[550px] overflow-hidden">
