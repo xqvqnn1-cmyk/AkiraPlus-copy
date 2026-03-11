@@ -3,6 +3,7 @@ import { useCallback, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
+import AdBanner from "@/components/AdBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
