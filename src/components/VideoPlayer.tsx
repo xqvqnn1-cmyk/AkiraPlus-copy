@@ -14,6 +14,7 @@ interface VideoPlayerProps {
   thumbnail?: string;
   videoUrl?: string;
   initialProgress?: number;
+  autoPlay?: boolean;
   onProgressUpdate?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
 }
