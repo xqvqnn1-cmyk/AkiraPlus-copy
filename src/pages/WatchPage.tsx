@@ -136,9 +136,29 @@ const WatchPage = () => {
   // Get saved progress for this episode
   const savedProgress = history.find((h) => h.episode_id === episodeId);
 
+  const durationSynced = useRef(false);
+
   const handleProgressUpdate = useCallback(
     (currentTime: number, duration: number) => {
       if (!anime?.id || !seasonId || !episodeId) return;
+
+      // Auto-sync duration_minutes once per session when real duration is known
+      if (!durationSynced.current && duration > 0 && episode) {
+        const realMinutes = Math.round(duration / 60);
+        if (realMinutes > 0 && realMinutes !== (episode.duration_minutes || 24)) {
+          durationSynced.current = true;
+          supabase
+            .from("anime_episodes")
+            .update({ duration_minutes: realMinutes })
+            .eq("id", episodeId)
+            .then(({ error }) => {
+              if (error) console.error("Duration sync failed:", error);
+            });
+        } else {
+          durationSynced.current = true;
+        }
+      }
+
       upsertProgress.mutate({
         animeId: anime.id,
         seasonId,
@@ -147,7 +167,7 @@ const WatchPage = () => {
         durationSeconds: Math.floor(duration),
       });
     },
-    [anime?.id, seasonId, episodeId, upsertProgress]
+    [anime?.id, seasonId, episodeId, upsertProgress, episode]
   );
 
   // Find next episode
