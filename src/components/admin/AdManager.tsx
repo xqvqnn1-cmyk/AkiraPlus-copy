@@ -462,22 +462,21 @@ const AdManager = () => {
       </div>
 
       {/* Bulk Assign Button */}
-      {selectedAnime && (
-        <div className="mb-6">
-          <button
-            onClick={() => {
-              setShowBulkForm(!showBulkForm);
-              setShowForm(false);
-              if (!bulkTargetAnime.includes(selectedAnime)) {
-                setBulkTargetAnime([selectedAnime]);
-              }
-            }}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:opacity-90 transition-opacity border border-border"
-          >
-            <Shuffle size={14} /> Bulk Auto-Assign Ads
-          </button>
-        </div>
-      )}
+      <div className="mb-6">
+        <button
+          onClick={() => {
+            setShowBulkForm(!showBulkForm);
+            setShowForm(false);
+            // Auto-select all anime by default
+            if (!showBulkForm) {
+              setBulkTargetAnime(animeList.map((a) => a.id));
+            }
+          }}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:opacity-90 transition-opacity border border-border"
+        >
+          <Shuffle size={14} /> Bulk Auto-Assign Ads
+        </button>
+      </div>
 
       {/* Bulk Form */}
       <AnimatePresence>
