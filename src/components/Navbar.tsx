@@ -27,6 +27,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { isAdmin } = useIsAdmin();
+  const { isMod } = useIsMod();
   const { theme, toggleTheme } = useTheme();
 
   const handleSignOut = async () => {
