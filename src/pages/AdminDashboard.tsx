@@ -470,7 +470,7 @@ const AnimeManager = () => {
                   <h3 className="font-semibold text-foreground text-sm">{anime.title}</h3>
                   {(anime as any).featured && (
                     <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
-                      <Sparkles size={10} /> Featured
+                      <Star size={10} /> Featured
                     </span>
                   )}
                 </div>
