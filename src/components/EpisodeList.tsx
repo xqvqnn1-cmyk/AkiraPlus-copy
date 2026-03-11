@@ -7,8 +7,19 @@ interface Episode {
   title: string;
   description?: string | null;
   duration_minutes?: number | null;
+  duration_seconds?: number | null;
   thumbnail_url?: string | null;
 }
+
+const formatDuration = (ep: Episode) => {
+  if (ep.duration_seconds && ep.duration_seconds > 0) {
+    const m = Math.floor(ep.duration_seconds / 60);
+    const s = ep.duration_seconds % 60;
+    return s > 0 ? `${m}m ${s.toString().padStart(2, "0")}s` : `${m}m`;
+  }
+  if (ep.duration_minutes) return `${ep.duration_minutes}m`;
+  return null;
+};
 
 interface EpisodeListProps {
   episodes: Episode[];
