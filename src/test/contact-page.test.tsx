@@ -41,7 +41,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 describe("ContactPage", () => {
   it("renders contact heading", () => {
     render(<ContactPage />, { wrapper });
-    expect(screen.getByText("Contact & Support")).toBeInTheDocument();
+    expect(screen.getByText("Contact Us")).toBeInTheDocument();
   });
 
   it("shows login prompt when not authenticated", () => {
