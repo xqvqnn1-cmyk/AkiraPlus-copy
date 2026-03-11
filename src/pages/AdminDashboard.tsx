@@ -505,7 +505,7 @@ const AnimeManager = () => {
                   }`}
                   title={(anime as any).featured ? "Remove from featured" : "Set as featured"}
                 >
-                  <Sparkles size={14} />
+                  <Star size={14} />
                 </button>
                 <button onClick={() => startEdit(anime)} className="p-2.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors" title="Edit">
                   <Edit size={14} />
