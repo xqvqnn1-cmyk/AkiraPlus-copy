@@ -1229,6 +1229,9 @@ const ScheduleManager = () => {
 
   return (
     <div className="space-y-6">
+      <AnimatePresence>
+        {confirmAction && <InlineConfirmDialog action={confirmAction} onClose={() => setConfirmAction(null)} />}
+      </AnimatePresence>
       <div className="flex items-center justify-between">
         <h2 className="font-display text-xl font-bold text-foreground">Anime Schedule</h2>
         <button
