@@ -45,6 +45,7 @@ const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const VideoPlayer = ({
   animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl,
   initialProgress, autoPlay = false, ads = [], isPremium = false,
+  skipIntroStart, skipIntroEnd,
   onProgressUpdate, onEnded,
 }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
