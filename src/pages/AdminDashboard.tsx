@@ -708,6 +708,21 @@ const EpisodeManager = () => {
           if (error) throw error;
         } else {
           basePayload.season_id = selectedSeason;
+          // Check if episode_number already exists and find next available
+          const { data: existing } = await supabase
+            .from("anime_episodes")
+            .select("episode_number")
+            .eq("season_id", selectedSeason)
+            .eq("episode_number", basePayload.episode_number);
+          if (existing && existing.length > 0) {
+            const { data: allEps } = await supabase
+              .from("anime_episodes")
+              .select("episode_number")
+              .eq("season_id", selectedSeason)
+              .order("episode_number", { ascending: false })
+              .limit(1);
+            basePayload.episode_number = (allEps?.[0]?.episode_number || 0) + 1;
+          }
           const { error } = await supabase.from("anime_episodes").insert(basePayload);
           if (error) throw error;
         }
