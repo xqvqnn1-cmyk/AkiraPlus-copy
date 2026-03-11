@@ -137,7 +137,7 @@ const Navbar = () => {
               className="hidden sm:flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-all glow-sm"
             >
               <User size={14} />
-              Sign In
+              {t("signIn")}
             </Link>
           )}
           <button
