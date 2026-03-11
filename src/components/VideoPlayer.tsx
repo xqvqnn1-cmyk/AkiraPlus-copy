@@ -555,52 +555,68 @@ const VideoPlayer = ({
 
       {/* Bottom controls */}
       {!playingAd && (
-        <div className={`absolute bottom-0 left-0 right-0 p-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
-          {/* Progress bar */}
-          <div className="w-full h-1.5 bg-white/20 rounded-full mb-4 cursor-pointer group/progress relative" onClick={handleSeek}>
-            <div className="absolute inset-y-0 left-0 rounded-full bg-white/20 transition-all" style={{ width: `${buffered}%` }} />
-            <div className="relative h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }}>
-              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-lg opacity-0 group-hover/progress:opacity-100 transition-opacity" />
-            </div>
-            {adMarkers.map((marker) => (
-              <div key={marker.id} className="absolute top-1/2 -translate-y-1/2 z-10" style={{ left: `${marker.position}%` }} title="Ad break">
-                <div className={`w-2.5 h-2.5 rounded-full shadow-md border border-black/20 ${marker.played ? "bg-yellow-500/40" : "bg-yellow-400"}`} />
+        <div className={`absolute bottom-0 left-0 right-0 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
+          {/* Glass backdrop for controls */}
+          <div className="bg-gradient-to-t from-black/90 via-black/50 to-transparent pt-12 pb-4 px-4 backdrop-blur-[2px]">
+            {/* Progress bar */}
+            <div className="w-full h-1.5 bg-white/15 rounded-full mb-4 cursor-pointer group/progress relative" onClick={handleSeek}>
+              <div className="absolute inset-y-0 left-0 rounded-full bg-white/10 transition-all" style={{ width: `${buffered}%` }} />
+              <div className="relative h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all" style={{ width: `${progress}%` }}>
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-primary border-2 border-white shadow-[0_0_12px_hsl(265_85%_58%/0.5)] opacity-0 group-hover/progress:opacity-100 scale-75 group-hover/progress:scale-100 transition-all" />
               </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button onClick={togglePlay} className="p-1.5 text-white hover:text-primary transition-colors">
-                {playing ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}
-              </button>
-              <button onClick={() => skip(-10)} className="p-1.5 text-white hover:text-primary transition-colors">
-                <SkipBack size={18} />
-              </button>
-              <button onClick={() => skip(10)} className="p-1.5 text-white hover:text-primary transition-colors">
-                <SkipForward size={18} />
-              </button>
-              <button onClick={toggleMute} className="p-1.5 text-white hover:text-primary transition-colors">
-                {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-              </button>
-              <div className="w-16 h-1 bg-white/20 rounded-full cursor-pointer hidden sm:block" onClick={handleVolumeChange}>
-                <div className="h-full rounded-full bg-white transition-all" style={{ width: `${muted ? 0 : volume * 100}%` }} />
-              </div>
-              <span className="text-xs text-white/70 ml-2">
-                {hasVideo ? `${formatTime(currentTime)} / ${formatTime(duration)}` : "0:00 / 0:00"}
-              </span>
+              {/* Skip intro marker on progress bar */}
+              {skipIntroStart != null && skipIntroEnd != null && duration > 0 && (
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 h-3 rounded-sm bg-primary/30 border border-primary/40 z-[1]"
+                  style={{
+                    left: `${(skipIntroStart / duration) * 100}%`,
+                    width: `${((skipIntroEnd - skipIntroStart) / duration) * 100}%`,
+                  }}
+                  title="Intro"
+                />
+              )}
+              {adMarkers.map((marker) => (
+                <div key={marker.id} className="absolute top-1/2 -translate-y-1/2 z-10" style={{ left: `${marker.position}%` }} title="Ad break">
+                  <div className={`w-2.5 h-2.5 rounded-full shadow-md border border-black/20 ${marker.played ? "bg-yellow-500/40" : "bg-yellow-400"}`} />
+                </div>
+              ))}
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => { setShowSettings(!showSettings); setSettingsTab("main"); }}
-                className={`p-1.5 transition-colors ${showSettings ? "text-primary" : "text-white hover:text-primary"}`}
-              >
-                <Settings size={18} />
-              </button>
-              <button onClick={toggleFullscreen} className="p-1.5 text-white hover:text-primary transition-colors">
-                {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-              </button>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <button onClick={togglePlay} className="p-2 rounded-lg text-white hover:text-primary hover:bg-white/10 transition-all">
+                  {playing ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}
+                </button>
+                <button onClick={() => skip(-10)} className="p-2 rounded-lg text-white/80 hover:text-primary hover:bg-white/10 transition-all">
+                  <SkipBack size={16} />
+                </button>
+                <button onClick={() => skip(10)} className="p-2 rounded-lg text-white/80 hover:text-primary hover:bg-white/10 transition-all">
+                  <SkipForward size={16} />
+                </button>
+                <div className="flex items-center gap-1.5 ml-1">
+                  <button onClick={toggleMute} className="p-2 rounded-lg text-white/80 hover:text-primary hover:bg-white/10 transition-all">
+                    {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                  </button>
+                  <div className="w-16 h-1 bg-white/15 rounded-full cursor-pointer hidden sm:block group/vol" onClick={handleVolumeChange}>
+                    <div className="h-full rounded-full bg-white/80 transition-all group-hover/vol:bg-primary" style={{ width: `${muted ? 0 : volume * 100}%` }} />
+                  </div>
+                </div>
+                <span className="text-[11px] text-white/50 font-medium ml-2 tabular-nums">
+                  {hasVideo ? `${formatTime(currentTime)} / ${formatTime(duration)}` : "0:00 / 0:00"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => { setShowSettings(!showSettings); setSettingsTab("main"); }}
+                  className={`p-2 rounded-lg transition-all ${showSettings ? "text-primary bg-white/10" : "text-white/80 hover:text-primary hover:bg-white/10"}`}
+                >
+                  <Settings size={16} />
+                </button>
+                <button onClick={toggleFullscreen} className="p-2 rounded-lg text-white/80 hover:text-primary hover:bg-white/10 transition-all">
+                  {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+                </button>
+              </div>
             </div>
           </div>
         </div>

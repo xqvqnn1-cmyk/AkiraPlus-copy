@@ -219,6 +219,8 @@ const WatchPage = () => {
               autoPlay={true}
               ads={ads}
               isPremium={isPremium}
+              skipIntroStart={(episode as any)?.skip_intro_start ?? null}
+              skipIntroEnd={(episode as any)?.skip_intro_end ?? null}
               onProgressUpdate={handleProgressUpdate}
               onEnded={handleEnded}
             />
