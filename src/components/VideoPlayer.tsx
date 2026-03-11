@@ -458,7 +458,7 @@ const VideoPlayer = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="absolute bottom-20 right-4 z-20 w-52 bg-background/95 backdrop-blur-xl rounded-xl border border-border shadow-2xl overflow-hidden"
+            className="absolute bottom-20 right-4 z-20 w-52 bg-background/80 backdrop-blur-2xl rounded-2xl border border-border/30 shadow-[0_16px_64px_hsl(0_0%_0%/0.6)] overflow-hidden"
           >
             {settingsTab === "main" && (
               <div className="py-1">
