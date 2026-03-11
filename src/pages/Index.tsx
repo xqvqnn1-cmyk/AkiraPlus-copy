@@ -60,8 +60,12 @@ const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => {
   );
 };
 
-const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => (
-  <section className="py-10">
+const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: true, margin: "-60px" });
+
+  return (
+  <section ref={sectionRef} className="py-10">
     <div className="container mx-auto px-4">
       <div className="flex items-center justify-between mb-7">
         <h2 className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2.5">
