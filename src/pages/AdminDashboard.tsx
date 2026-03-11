@@ -304,6 +304,9 @@ const AnimeManager = () => {
 
   return (
     <div>
+      <AnimatePresence>
+        {confirmAction && <InlineConfirmDialog action={confirmAction} onClose={() => setConfirmAction(null)} />}
+      </AnimatePresence>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="font-display text-xl font-bold text-foreground">Anime Series</h2>
