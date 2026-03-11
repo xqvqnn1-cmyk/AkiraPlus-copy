@@ -153,6 +153,9 @@ const WatchPage = () => {
               onProgressUpdate={handleProgressUpdate}
               onEnded={handleEnded}
             />
+            <div className="mt-4">
+              <AdBanner placement="video" />
+            </div>
             <div className="mt-6">
               <h1 className="font-display text-xl font-bold text-foreground">
                 {anime.title}
