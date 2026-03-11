@@ -24,9 +24,10 @@ const Footer = () => (
             { label: "Settings", to: "/settings" },
           ]},
           { title: "Help", links: [
-            { label: "FAQ", to: "#" },
-            { label: "Terms", to: "#" },
-            { label: "Privacy", to: "#" },
+            { label: "FAQ", to: "/faq" },
+            { label: "Contact", to: "/contact" },
+            { label: "Terms", to: "/terms" },
+            { label: "Privacy", to: "/privacy" },
           ]},
         ].map((col) => (
           <div key={col.title}>
