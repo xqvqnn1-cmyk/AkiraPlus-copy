@@ -1022,11 +1022,38 @@ const EpisodeManager = () => {
                               const video = document.createElement("video");
                               video.preload = "metadata";
                               video.onloadedmetadata = () => {
-                                URL.revokeObjectURL(video.src);
                                 const totalSecs = Math.round(video.duration);
                                 const mins = Math.floor(totalSecs / 60);
                                 const secs = totalSecs % 60;
                                 setForm((f) => ({ ...f, duration_minutes: `${mins}:${secs.toString().padStart(2, "0")}` }));
+
+                                // Auto-generate thumbnail from video at 10% mark
+                                if (!thumbnailFile && !thumbnailPreview) {
+                                  video.currentTime = Math.min(video.duration * 0.1, 5);
+                                }
+                              };
+                              video.onseeked = () => {
+                                try {
+                                  const canvas = document.createElement("canvas");
+                                  canvas.width = video.videoWidth || 640;
+                                  canvas.height = video.videoHeight || 360;
+                                  const ctx = canvas.getContext("2d");
+                                  if (ctx) {
+                                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                                    canvas.toBlob((blob) => {
+                                      if (blob) {
+                                        const thumbFile = new File([blob], "auto-thumb.jpg", { type: "image/jpeg" });
+                                        setThumbnailFile(thumbFile);
+                                        setThumbnailPreview(URL.createObjectURL(blob));
+                                      }
+                                      URL.revokeObjectURL(video.src);
+                                    }, "image/jpeg", 0.85);
+                                  } else {
+                                    URL.revokeObjectURL(video.src);
+                                  }
+                                } catch {
+                                  URL.revokeObjectURL(video.src);
+                                }
                               };
                               video.src = URL.createObjectURL(file);
                             }
