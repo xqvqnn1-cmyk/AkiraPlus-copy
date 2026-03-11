@@ -382,6 +382,33 @@ export type Database = {
         }
         Relationships: []
       }
+      support_chats: {
+        Row: {
+          claimed_by: string | null
+          created_at: string
+          id: string
+          is_locked: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          claimed_by?: string | null
+          created_at?: string
+          id?: string
+          is_locked?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          claimed_by?: string | null
+          created_at?: string
+          id?: string
+          is_locked?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           created_at: string
