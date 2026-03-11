@@ -42,11 +42,6 @@ const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => (
         {anime.status === "Airing" && (
           <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-wider">New</div>
         )}
-        {anime.score && (
-          <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-md bg-background/80 backdrop-blur-sm text-xs font-semibold">
-            <Star size={10} className="text-primary fill-primary" /> {anime.score}
-          </div>
-        )}
       </div>
       <div className="mt-3 px-1">
         <h3 className="font-semibold text-sm text-foreground line-clamp-2 group-hover:text-primary transition-colors">{anime.title}</h3>
