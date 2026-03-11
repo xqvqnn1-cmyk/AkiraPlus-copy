@@ -144,12 +144,14 @@ const WatchPage = () => {
 
       // Auto-sync duration_minutes once per session when real duration is known
       if (!durationSynced.current && duration > 0 && episode) {
+        const realSeconds = Math.round(duration);
         const realMinutes = Math.round(duration / 60);
-        if (realMinutes > 0 && realMinutes !== (episode.duration_minutes || 24)) {
+        const storedSeconds = (episode as any).duration_seconds;
+        if (realSeconds > 0 && realSeconds !== storedSeconds) {
           durationSynced.current = true;
           supabase
             .from("anime_episodes")
-            .update({ duration_minutes: realMinutes })
+            .update({ duration_minutes: realMinutes, duration_seconds: realSeconds } as any)
             .eq("id", episodeId)
             .then(({ error }) => {
               if (error) console.error("Duration sync failed:", error);
@@ -226,7 +228,7 @@ const WatchPage = () => {
             <div className="mt-4">
               <AdBanner placement="video" />
             </div>
-            <div className="mt-6">
+            <div className="mt-6 p-5 rounded-2xl bg-card/50 backdrop-blur-xl border border-border/30">
               <h1 className="font-display text-xl font-bold text-foreground">
                 {anime.title}
               </h1>
@@ -244,14 +246,18 @@ const WatchPage = () => {
 
           {/* Episode list sidebar */}
           <div>
-            <h3 className="font-display text-lg font-bold text-foreground mb-4">Up Next</h3>
-            <div className="max-h-[70vh] overflow-y-auto scrollbar-hide">
-              <EpisodeList
-                episodes={episodes}
-                animeSlug={anime.slug}
-                seasonId={seasonId || ""}
-                currentEpisodeId={episodeId}
-              />
+            <div className="sticky top-20">
+              <h3 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+                <span className="text-gradient">Up Next</span>
+              </h3>
+              <div className="max-h-[70vh] overflow-y-auto pr-1 rounded-2xl">
+                <EpisodeList
+                  episodes={episodes}
+                  animeSlug={anime.slug}
+                  seasonId={seasonId || ""}
+                  currentEpisodeId={episodeId}
+                />
+              </div>
             </div>
           </div>
         </div>

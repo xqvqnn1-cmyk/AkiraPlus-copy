@@ -432,7 +432,7 @@ const VideoPlayer = ({
       {/* Top bar */}
       {!playingAd && (
         <div className={`absolute top-0 left-0 right-0 p-4 flex items-center gap-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
-          <Link to={`/anime/${animeSlug}`} className="p-2 rounded-lg bg-background/50 backdrop-blur-sm text-foreground hover:bg-background/70 transition-colors">
+          <Link to={`/anime/${animeSlug}`} className="p-2 rounded-xl bg-background/30 backdrop-blur-xl border border-border/20 text-foreground hover:bg-background/50 transition-all shadow-lg">
             <ChevronLeft size={20} />
           </Link>
           <div>
@@ -458,7 +458,7 @@ const VideoPlayer = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="absolute bottom-20 right-4 z-20 w-52 bg-background/95 backdrop-blur-xl rounded-xl border border-border shadow-2xl overflow-hidden"
+            className="absolute bottom-20 right-4 z-20 w-52 bg-background/80 backdrop-blur-2xl rounded-2xl border border-border/30 shadow-[0_16px_64px_hsl(0_0%_0%/0.6)] overflow-hidden"
           >
             {settingsTab === "main" && (
               <div className="py-1">

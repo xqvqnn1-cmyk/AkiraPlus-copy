@@ -530,6 +530,18 @@ const AnimeManager = () => {
   );
 };
 
+// Duration parsing helpers (supports "mm:ss" or plain minutes)
+const parseDurationToSeconds = (val: string): number => {
+  if (val.includes(":")) {
+    const [m, s] = val.split(":").map(Number);
+    return (m || 0) * 60 + (s || 0);
+  }
+  return (parseInt(val) || 0) * 60;
+};
+const parseDurationToMinutes = (val: string): number => {
+  return Math.round(parseDurationToSeconds(val) / 60) || 1;
+};
+
 // ─── Episode Manager ─────────────────────────────────────────
 
 const EpisodeManager = () => {
@@ -685,7 +697,8 @@ const EpisodeManager = () => {
           title: form.title,
           description: form.description || null,
           episode_number: parseInt(form.episode_number) || 1,
-          duration_minutes: parseInt(form.duration_minutes) || 24,
+          duration_minutes: parseDurationToMinutes(form.duration_minutes),
+          duration_seconds: parseDurationToSeconds(form.duration_minutes),
         };
         if (thumbnail_url) basePayload.thumbnail_url = thumbnail_url;
         if (video_path) basePayload.video_path = video_path;
@@ -739,7 +752,7 @@ const EpisodeManager = () => {
       title: ep.title || "",
       description: ep.description || "",
       episode_number: String(ep.episode_number),
-      duration_minutes: String(ep.duration_minutes || 24),
+      duration_minutes: ep.duration_seconds ? `${Math.floor(ep.duration_seconds / 60)}:${(ep.duration_seconds % 60).toString().padStart(2, "0")}` : String(ep.duration_minutes || 24),
     });
     setThumbnailFile(null);
     setThumbnailPreview(ep.thumbnail_url || null);
@@ -1001,7 +1014,7 @@ const EpisodeManager = () => {
                         <label className="flex flex-col items-center justify-center w-full aspect-video rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
                           <Upload size={24} className="text-muted-foreground mb-1.5" />
                           <span className="text-xs text-muted-foreground">Click to upload</span>
-                          <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM, MKV</span>
+                          <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM, MKV · Up to 40GB</span>
                           <input type="file" accept="video/*" className="hidden" onChange={(e) => {
                             const file = e.target.files?.[0] || null;
                             setVideoFile(file);
@@ -1010,8 +1023,10 @@ const EpisodeManager = () => {
                               video.preload = "metadata";
                               video.onloadedmetadata = () => {
                                 URL.revokeObjectURL(video.src);
-                                const mins = Math.round(video.duration / 60);
-                                if (mins > 0) setForm((f) => ({ ...f, duration_minutes: String(mins) }));
+                                const totalSecs = Math.round(video.duration);
+                                const mins = Math.floor(totalSecs / 60);
+                                const secs = totalSecs % 60;
+                                setForm((f) => ({ ...f, duration_minutes: `${mins}:${secs.toString().padStart(2, "0")}` }));
                               };
                               video.src = URL.createObjectURL(file);
                             }
@@ -1102,7 +1117,7 @@ const EpisodeManager = () => {
                     <div className="flex items-center gap-3 mt-1">
                       {ep.duration_minutes && (
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                          <Clock size={10} /> {ep.duration_minutes}m
+                          <Clock size={10} /> {(ep as any).duration_seconds ? `${Math.floor((ep as any).duration_seconds / 60)}m ${((ep as any).duration_seconds % 60).toString().padStart(2, "0")}s` : `${ep.duration_minutes}m`}
                         </span>
                       )}
                       <span className={`flex items-center gap-1 text-[11px] font-medium ${ep.video_path ? "text-green-400" : "text-muted-foreground/50"}`}>

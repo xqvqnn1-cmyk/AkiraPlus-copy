@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           description: string | null
           duration_minutes: number | null
+          duration_seconds: number | null
           episode_number: number
           id: string
           release_date: string | null
@@ -32,6 +33,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration_minutes?: number | null
+          duration_seconds?: number | null
           episode_number?: number
           id?: string
           release_date?: string | null
@@ -45,6 +47,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration_minutes?: number | null
+          duration_seconds?: number | null
           episode_number?: number
           id?: string
           release_date?: string | null
