@@ -42,6 +42,7 @@ const App = () => (
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/mod" element={<ModDashboard />} />
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
