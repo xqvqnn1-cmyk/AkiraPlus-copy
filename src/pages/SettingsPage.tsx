@@ -238,6 +238,34 @@ const SettingsPage = () => {
             </button>
           </section>
 
+          {/* Language */}
+          <section className="rounded-2xl border border-border bg-card p-6 mb-6">
+            <h2 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+              <Globe size={18} className="text-primary" /> Language
+            </h2>
+            <p className="text-sm text-muted-foreground mb-3">Select your preferred subtitle & UI language.</p>
+            <select
+              value={language}
+              onChange={(e) => {
+                setLanguage(e.target.value);
+                localStorage.setItem("preferred_language", e.target.value);
+                toast.success("Language preference saved");
+              }}
+              className="w-full max-w-xs bg-secondary rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/50 border border-border"
+            >
+              <option value="en">English</option>
+              <option value="ja">日本語 (Japanese)</option>
+              <option value="es">Español (Spanish)</option>
+              <option value="fr">Français (French)</option>
+              <option value="de">Deutsch (German)</option>
+              <option value="pt">Português (Portuguese)</option>
+              <option value="ko">한국어 (Korean)</option>
+              <option value="zh">中文 (Chinese)</option>
+              <option value="ar">العربية (Arabic)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+            </select>
+          </section>
+
           {/* Danger Zone */}
           <section className="rounded-2xl border border-destructive/30 bg-card p-6">
             <h2 className="font-display text-lg font-bold text-destructive mb-4">Danger Zone</h2>

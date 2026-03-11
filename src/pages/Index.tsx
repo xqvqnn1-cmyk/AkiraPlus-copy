@@ -121,9 +121,9 @@ const Index = () => {
         <div className="container mx-auto px-4 py-4">
           <AdBanner />
         </div>
-        <DbAnimeRow title="🔥 Popular" anime={popular} isLoading={isLoading} />
-        <DbAnimeRow title="✨ New Releases" anime={newReleases} isLoading={isLoading} />
-        <DbAnimeRow title="🏆 Completed Series" anime={completed} isLoading={isLoading} />
+        <DbAnimeRow title="Popular" icon={<Flame size={22} className="text-orange-500" />} anime={popular} isLoading={isLoading} />
+        <DbAnimeRow title="New Releases" icon={<Sparkles size={22} className="text-primary" />} anime={newReleases} isLoading={isLoading} />
+        <DbAnimeRow title="Completed Series" icon={<Trophy size={22} className="text-yellow-500" />} anime={completed} isLoading={isLoading} />
       </div>
       <Footer />
     </main>
