@@ -165,7 +165,7 @@ const Navbar = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search anime..."
+                  placeholder={t("searchAnime")}
                   className="w-full bg-secondary/60 rounded-xl pl-11 pr-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 outline-none focus:ring-2 focus:ring-primary/30 transition-all"
                 />
               </div>
