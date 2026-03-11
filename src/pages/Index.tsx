@@ -54,11 +54,13 @@ const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => (
   </motion.div>
 );
 
-const DbAnimeRow = ({ title, anime, isLoading }: { title: string; anime: DbAnime[]; isLoading: boolean }) => (
+const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => (
   <section className="py-8">
     <div className="container mx-auto px-4">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="font-display text-xl md:text-2xl font-bold text-foreground">{title}</h2>
+        <h2 className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+          {icon} {title}
+        </h2>
         <Link to="/browse" className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 transition-colors font-medium">
           View All <ChevronRight size={16} />
         </Link>
