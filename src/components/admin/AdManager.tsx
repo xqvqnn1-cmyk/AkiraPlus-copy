@@ -314,13 +314,16 @@ const AdManager = () => {
           }
           usedTimes.add(triggerAt);
 
-          await supabase.from("episode_ads").insert({
+          const adPayload = {
             episode_id: ep.id,
             trigger_at_seconds: triggerAt,
             duration_seconds: ad.duration,
             video_path: ad.path,
             title: ad.name,
-          } as any);
+          };
+          console.log("Bulk inserting ad:", adPayload);
+          const { error: insertError } = await supabase.from("episode_ads").insert(adPayload as any);
+          if (insertError) console.error("Bulk ad insert error:", insertError);
 
           completed++;
           setBulkProgress({ current: completed, total: totalOps });
