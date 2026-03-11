@@ -947,7 +947,7 @@ const EpisodeManager = () => {
             <button
               onClick={() => {
                 resetEpisodeForm();
-                setForm({ title: "", description: "", episode_number: String(episodes.length + 1), duration_minutes: "24" });
+                setForm({ title: "", description: "", episode_number: String(episodes.length + 1), duration_minutes: "24", skip_intro_start: "", skip_intro_end: "" });
                 setShowForm(true);
               }}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity shadow-lg"
