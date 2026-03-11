@@ -1,8 +1,8 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Trash2, Upload, Video, Search, X, Save, Loader2,
-  Clock, Play, ChevronRight, Tv, Shuffle, Check,
+  Clock, Play, ChevronRight, Tv, Shuffle, Check, Library, Copy,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +12,12 @@ const formatSeconds = (s: number) => {
   const m = Math.floor(s / 60);
   const sec = s % 60;
   return `${m}:${sec.toString().padStart(2, "0")}`;
+};
+
+type AdLibraryItem = {
+  video_path: string;
+  duration_seconds: number;
+  title: string | null;
 };
 
 const AdManager = () => {
@@ -25,20 +31,25 @@ const AdManager = () => {
   const [showAnimeDropdown, setShowAnimeDropdown] = useState(false);
 
   // Single ad form
-  const [adForm, setAdForm] = useState({ title: "", trigger_at_seconds: "0" });
+  const [adForm, setAdForm] = useState({ title: "" });
   const [adVideoFile, setAdVideoFile] = useState<File | null>(null);
   const [detectedDuration, setDetectedDuration] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [useLibraryAd, setUseLibraryAd] = useState(false);
+  const [selectedLibraryAd, setSelectedLibraryAd] = useState<AdLibraryItem | null>(null);
+  const [triggerMode, setTriggerMode] = useState<"auto" | "manual">("auto");
+  const [manualTrigger, setManualTrigger] = useState("0");
 
   // Bulk form
+  const [bulkMode, setBulkMode] = useState<"upload" | "library">("library");
   const [bulkFiles, setBulkFiles] = useState<File[]>([]);
   const [bulkDurations, setBulkDurations] = useState<Record<string, number>>({});
+  const [bulkSelectedAds, setBulkSelectedAds] = useState<AdLibraryItem[]>([]);
   const [bulkAdsPerEpisode, setBulkAdsPerEpisode] = useState("2");
   const [bulkUploading, setBulkUploading] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0 });
-
-  const videoPreviewRef = useRef<HTMLVideoElement>(null);
+  const [bulkTargetAnime, setBulkTargetAnime] = useState<string[]>([]);
 
   // Auto-detect video duration
   const detectVideoDuration = useCallback((file: File): Promise<number> => {
@@ -51,7 +62,7 @@ const AdManager = () => {
       };
       video.onerror = () => {
         URL.revokeObjectURL(video.src);
-        resolve(15); // fallback
+        resolve(15);
       };
       video.src = URL.createObjectURL(file);
     });
@@ -88,6 +99,28 @@ const AdManager = () => {
     a.title.toLowerCase().includes(animeSearch.toLowerCase())
   );
 
+  // Ad library — all unique ads ever uploaded
+  const { data: adLibrary = [] } = useQuery({
+    queryKey: ["ad_library"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("episode_ads")
+        .select("video_path, duration_seconds, title")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      // Dedupe by video_path
+      const seen = new Set<string>();
+      const unique: AdLibraryItem[] = [];
+      for (const ad of data) {
+        if (!seen.has(ad.video_path)) {
+          seen.add(ad.video_path);
+          unique.push(ad);
+        }
+      }
+      return unique;
+    },
+  });
+
   // Seasons
   const { data: seasons = [] } = useQuery({
     queryKey: ["admin_ad_seasons", selectedAnime],
@@ -112,18 +145,22 @@ const AdManager = () => {
     enabled: !!selectedSeason,
   });
 
-  // All episodes for the selected anime (for bulk)
-  const { data: allEpisodes = [] } = useQuery({
-    queryKey: ["admin_all_episodes_for_anime", selectedAnime],
+  // Selected episode data for auto trigger
+  const selectedEpisodeData = episodes.find((e) => e.id === selectedEpisode);
+  const episodeDurationSec = (selectedEpisodeData?.duration_minutes || 24) * 60;
+
+  // All episodes for bulk target anime
+  const { data: bulkEpisodes = [] } = useQuery({
+    queryKey: ["admin_bulk_episodes", bulkTargetAnime],
     queryFn: async () => {
-      if (!selectedAnime) return [];
-      const { data: s } = await supabase.from("anime_seasons").select("id").eq("anime_id", selectedAnime);
+      if (!bulkTargetAnime.length) return [];
+      const { data: s } = await supabase.from("anime_seasons").select("id").in("anime_id", bulkTargetAnime);
       if (!s?.length) return [];
-      const { data, error } = await supabase.from("anime_episodes").select("*").in("season_id", s.map(x => x.id)).order("episode_number");
+      const { data, error } = await supabase.from("anime_episodes").select("*, anime_seasons!inner(anime_id)").in("season_id", s.map(x => x.id)).order("episode_number");
       if (error) throw error;
       return data;
     },
-    enabled: !!selectedAnime,
+    enabled: bulkTargetAnime.length > 0,
   });
 
   // Ads for selected episode
@@ -166,23 +203,48 @@ const AdManager = () => {
       xhr.setRequestHeader("Cache-Control", "max-age=3600");
       xhr.send(file);
     });
-
     return filePath;
+  };
+
+  // Calculate auto trigger: evenly space ads, avoid first/last 10%
+  const calcAutoTrigger = (epDurSec: number, existingCount: number) => {
+    const start = Math.floor(epDurSec * 0.1);
+    const end = Math.floor(epDurSec * 0.85);
+    const slot = existingCount + 1;
+    const spacing = (end - start) / (slot + 1);
+    return Math.round(start + spacing * slot);
   };
 
   const saveAdMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedEpisode || !adVideoFile) throw new Error("Episode and ad video required");
+      if (!selectedEpisode) throw new Error("Select an episode");
+      if (!useLibraryAd && !adVideoFile) throw new Error("Upload or select an ad video");
+      if (useLibraryAd && !selectedLibraryAd) throw new Error("Select an ad from library");
+
       setUploading(true);
       setUploadProgress(0);
       try {
-        const filePath = await uploadAdVideo(adVideoFile);
+        let videoPath: string;
+        let duration: number;
+
+        if (useLibraryAd && selectedLibraryAd) {
+          videoPath = selectedLibraryAd.video_path;
+          duration = selectedLibraryAd.duration_seconds;
+        } else {
+          videoPath = await uploadAdVideo(adVideoFile!);
+          duration = detectedDuration || 15;
+        }
+
+        const triggerAt = triggerMode === "auto"
+          ? calcAutoTrigger(episodeDurationSec, ads.length)
+          : parseInt(manualTrigger) || 0;
+
         const { error } = await supabase.from("episode_ads").insert({
           episode_id: selectedEpisode,
-          trigger_at_seconds: parseInt(adForm.trigger_at_seconds) || 0,
-          duration_seconds: detectedDuration || 15,
-          video_path: filePath,
-          title: adForm.title || null,
+          trigger_at_seconds: triggerAt,
+          duration_seconds: duration,
+          video_path: videoPath,
+          title: adForm.title || (useLibraryAd ? selectedLibraryAd?.title : null) || null,
         } as any);
         if (error) throw error;
       } finally {
@@ -192,6 +254,7 @@ const AdManager = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["episode_ads", selectedEpisode] });
+      queryClient.invalidateQueries({ queryKey: ["ad_library"] });
       toast.success("Ad added!");
       resetAdForm();
     },
@@ -200,39 +263,52 @@ const AdManager = () => {
 
   const bulkAssignMutation = useMutation({
     mutationFn: async () => {
-      if (!bulkFiles.length || !allEpisodes.length) throw new Error("Upload ad videos and select an anime first");
-      setBulkUploading(true);
-      const adsPerEp = parseInt(bulkAdsPerEpisode) || 2;
-      const totalOps = allEpisodes.length * adsPerEp;
-      setBulkProgress({ current: 0, total: totalOps });
+      const adsToUse: { path: string; duration: number; name: string }[] = [];
 
-      // Upload all ad videos first
-      const uploadedAds: { path: string; duration: number; name: string }[] = [];
-      for (const file of bulkFiles) {
-        const filePath = await uploadAdVideo(file);
-        uploadedAds.push({
-          path: filePath,
-          duration: bulkDurations[file.name] || 15,
-          name: file.name,
-        });
+      // From library selections
+      for (const ad of bulkSelectedAds) {
+        adsToUse.push({ path: ad.video_path, duration: ad.duration_seconds, name: ad.title || "Ad" });
       }
 
-      // For each episode, pick random ads and random trigger times
+      // From new uploads
+      if (bulkFiles.length) {
+        for (const file of bulkFiles) {
+          const filePath = await uploadAdVideo(file);
+          adsToUse.push({
+            path: filePath,
+            duration: bulkDurations[file.name] || 15,
+            name: file.name.replace(/\.[^.]+$/, ""),
+          });
+        }
+      }
+
+      if (!adsToUse.length) throw new Error("Select or upload at least one ad");
+      if (!bulkEpisodes.length) throw new Error("No episodes found for selected anime");
+
+      setBulkUploading(true);
+      const adsPerEp = parseInt(bulkAdsPerEpisode) || 2;
+      const totalOps = bulkEpisodes.length * adsPerEp;
+      setBulkProgress({ current: 0, total: totalOps });
+
       let completed = 0;
-      for (const ep of allEpisodes) {
+      for (const ep of bulkEpisodes) {
         const epDuration = (ep.duration_minutes || 24) * 60;
         const usedTimes = new Set<number>();
 
         for (let i = 0; i < adsPerEp; i++) {
-          const ad = uploadedAds[Math.floor(Math.random() * uploadedAds.length)];
-          // Random trigger between 10% and 85% of episode
-          let triggerAt: number;
+          const ad = adsToUse[Math.floor(Math.random() * adsToUse.length)];
+          // Evenly space + slight randomization
+          const start = Math.floor(epDuration * 0.1);
+          const end = Math.floor(epDuration * 0.85);
+          const slotSize = (end - start) / adsPerEp;
+          let triggerAt = Math.round(start + slotSize * i + Math.random() * slotSize * 0.5);
+          triggerAt = Math.round(triggerAt / 5) * 5;
+
           let attempts = 0;
-          do {
-            triggerAt = Math.floor(epDuration * (0.1 + Math.random() * 0.75));
-            triggerAt = Math.round(triggerAt / 10) * 10; // round to nearest 10s
+          while (usedTimes.has(triggerAt) && attempts < 20) {
+            triggerAt += 10;
             attempts++;
-          } while (usedTimes.has(triggerAt) && attempts < 20);
+          }
           usedTimes.add(triggerAt);
 
           await supabase.from("episode_ads").insert({
@@ -240,7 +316,7 @@ const AdManager = () => {
             trigger_at_seconds: triggerAt,
             duration_seconds: ad.duration,
             video_path: ad.path,
-            title: ad.name.replace(/\.[^.]+$/, ""),
+            title: ad.name,
           } as any);
 
           completed++;
@@ -250,9 +326,11 @@ const AdManager = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["episode_ads"] });
-      toast.success("Ads distributed across all episodes!");
+      queryClient.invalidateQueries({ queryKey: ["ad_library"] });
+      toast.success(`Ads distributed across ${bulkEpisodes.length} episodes!`);
       setBulkFiles([]);
       setBulkDurations({});
+      setBulkSelectedAds([]);
       setShowBulkForm(false);
       setBulkUploading(false);
     },
@@ -276,15 +354,35 @@ const AdManager = () => {
 
   const resetAdForm = () => {
     setShowForm(false);
-    setAdForm({ title: "", trigger_at_seconds: "0" });
+    setAdForm({ title: "" });
     setAdVideoFile(null);
     setDetectedDuration(null);
+    setUseLibraryAd(false);
+    setSelectedLibraryAd(null);
+    setTriggerMode("auto");
+    setManualTrigger("0");
+  };
+
+  const toggleBulkAnime = (id: string) => {
+    setBulkTargetAnime((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const toggleBulkLibraryAd = (ad: AdLibraryItem) => {
+    setBulkSelectedAds((prev) =>
+      prev.some((a) => a.video_path === ad.video_path)
+        ? prev.filter((a) => a.video_path !== ad.video_path)
+        : [...prev, ad]
+    );
   };
 
   return (
     <div>
       <h2 className="font-display text-xl font-bold text-foreground mb-2">Episode Ads</h2>
-      <p className="text-xs text-muted-foreground mb-6">Upload ad videos — duration is auto-detected. Use bulk mode to distribute across all episodes.</p>
+      <p className="text-xs text-muted-foreground mb-6">
+        Manage ads with auto-detected durations & triggers. Reuse ads from library across any anime.
+      </p>
 
       {/* Anime Selector */}
       <div className="mb-4">
@@ -367,17 +465,23 @@ const AdManager = () => {
       {selectedAnime && (
         <div className="mb-6">
           <button
-            onClick={() => { setShowBulkForm(!showBulkForm); setShowForm(false); }}
+            onClick={() => {
+              setShowBulkForm(!showBulkForm);
+              setShowForm(false);
+              if (!bulkTargetAnime.includes(selectedAnime)) {
+                setBulkTargetAnime([selectedAnime]);
+              }
+            }}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:opacity-90 transition-opacity border border-border"
           >
-            <Shuffle size={14} /> Bulk Auto-Assign Ads to All Episodes
+            <Shuffle size={14} /> Bulk Auto-Assign Ads
           </button>
         </div>
       )}
 
       {/* Bulk Form */}
       <AnimatePresence>
-        {showBulkForm && selectedAnime && (
+        {showBulkForm && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
@@ -387,17 +491,41 @@ const AdManager = () => {
             <div className="rounded-2xl border border-primary/20 bg-card p-6 mb-6 shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-primary/10">
-                    <Shuffle size={14} className="text-primary" />
-                  </div>
+                  <div className="p-2 rounded-xl bg-primary/10"><Shuffle size={14} className="text-primary" /></div>
                   <div>
                     <h4 className="font-semibold text-foreground">Bulk Auto-Assign</h4>
-                    <p className="text-[10px] text-muted-foreground">Upload ad videos → they'll be randomly distributed across {allEpisodes.length} episodes</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      Select ads from library or upload new → distribute across selected anime episodes
+                    </p>
                   </div>
                 </div>
                 <button onClick={() => setShowBulkForm(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
                   <X size={16} />
                 </button>
+              </div>
+
+              {/* Target anime selection */}
+              <div className="mb-4">
+                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Target Anime (select multiple)</label>
+                <div className="flex flex-wrap gap-2">
+                  {animeList.map((a) => (
+                    <button
+                      key={a.id}
+                      onClick={() => toggleBulkAnime(a.id)}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition-all ${
+                        bulkTargetAnime.includes(a.id)
+                          ? "bg-primary/10 border-primary text-primary"
+                          : "bg-background border-border text-muted-foreground hover:border-primary/30"
+                      }`}
+                    >
+                      {bulkTargetAnime.includes(a.id) && <Check size={12} />}
+                      {a.title}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  {bulkEpisodes.length} episodes across {bulkTargetAnime.length} anime
+                </p>
               </div>
 
               <div className="mb-4">
@@ -412,48 +540,105 @@ const AdManager = () => {
                 />
               </div>
 
-              {/* Bulk file upload */}
-              <div className="mb-4">
-                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Video size={12} /> Ad Videos (upload multiple)
-                </label>
-                {bulkFiles.length > 0 ? (
-                  <div className="space-y-2">
-                    {bulkFiles.map((f) => (
-                      <div key={f.name} className="rounded-xl border border-border bg-background p-3 flex items-center gap-3">
-                        <Video size={16} className="text-primary flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-foreground truncate">{f.name}</p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {(f.size / 1024 / 1024).toFixed(1)} MB
-                            {bulkDurations[f.name] && (
-                              <span className="ml-2 text-primary">· {bulkDurations[f.name]}s detected</span>
-                            )}
-                          </p>
-                        </div>
-                        <Check size={14} className="text-green-500 flex-shrink-0" />
-                      </div>
-                    ))}
-                    <button onClick={() => { setBulkFiles([]); setBulkDurations({}); }} className="text-[10px] text-destructive hover:underline font-medium">
-                      Clear all
-                    </button>
-                  </div>
-                ) : (
-                  <label className="flex flex-col items-center justify-center w-full py-8 rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
-                    <Upload size={24} className="text-muted-foreground mb-1.5" />
-                    <span className="text-xs text-muted-foreground">Click to upload ad videos (select multiple)</span>
-                    <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM — duration auto-detected</span>
-                    <input type="file" accept="video/*" multiple className="hidden" onChange={(e) => e.target.files && handleBulkFilesSelect(e.target.files)} />
-                  </label>
-                )}
+              {/* Source toggle */}
+              <div className="flex gap-2 mb-4">
+                <button
+                  onClick={() => setBulkMode("library")}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border transition-all ${
+                    bulkMode === "library" ? "bg-primary/10 border-primary text-primary" : "bg-background border-border text-muted-foreground"
+                  }`}
+                >
+                  <Library size={12} /> From Library
+                </button>
+                <button
+                  onClick={() => setBulkMode("upload")}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border transition-all ${
+                    bulkMode === "upload" ? "bg-primary/10 border-primary text-primary" : "bg-background border-border text-muted-foreground"
+                  }`}
+                >
+                  <Upload size={12} /> Upload New
+                </button>
               </div>
+
+              {/* Library picker */}
+              {bulkMode === "library" && (
+                <div className="mb-4">
+                  {adLibrary.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-4 text-center">No ads in library yet. Upload some first.</p>
+                  ) : (
+                    <div className="grid gap-2 max-h-48 overflow-y-auto">
+                      {adLibrary.map((ad) => (
+                        <button
+                          key={ad.video_path}
+                          onClick={() => toggleBulkLibraryAd(ad)}
+                          className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                            bulkSelectedAds.some((a) => a.video_path === ad.video_path)
+                              ? "bg-primary/10 border-primary"
+                              : "bg-background border-border hover:border-primary/30"
+                          }`}
+                        >
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                            bulkSelectedAds.some((a) => a.video_path === ad.video_path)
+                              ? "bg-primary/20"
+                              : "bg-secondary"
+                          }`}>
+                            {bulkSelectedAds.some((a) => a.video_path === ad.video_path) ? (
+                              <Check size={14} className="text-primary" />
+                            ) : (
+                              <Video size={14} className="text-muted-foreground" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-foreground truncate">{ad.title || "Untitled Ad"}</p>
+                            <p className="text-[10px] text-muted-foreground">{ad.duration_seconds}s</p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-[10px] text-muted-foreground mt-1">{bulkSelectedAds.length} ads selected</p>
+                </div>
+              )}
+
+              {/* Upload new */}
+              {bulkMode === "upload" && (
+                <div className="mb-4">
+                  {bulkFiles.length > 0 ? (
+                    <div className="space-y-2">
+                      {bulkFiles.map((f) => (
+                        <div key={f.name} className="rounded-xl border border-border bg-background p-3 flex items-center gap-3">
+                          <Video size={16} className="text-primary flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-foreground truncate">{f.name}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {(f.size / 1024 / 1024).toFixed(1)} MB
+                              {bulkDurations[f.name] && <span className="ml-2 text-primary">· {bulkDurations[f.name]}s</span>}
+                            </p>
+                          </div>
+                          <Check size={14} className="text-green-500 flex-shrink-0" />
+                        </div>
+                      ))}
+                      <button onClick={() => { setBulkFiles([]); setBulkDurations({}); }} className="text-[10px] text-destructive hover:underline font-medium">
+                        Clear all
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center w-full py-8 rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
+                      <Upload size={24} className="text-muted-foreground mb-1.5" />
+                      <span className="text-xs text-muted-foreground">Upload ad videos (select multiple)</span>
+                      <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM — duration auto-detected</span>
+                      <input type="file" accept="video/*" multiple className="hidden" onChange={(e) => e.target.files && handleBulkFilesSelect(e.target.files)} />
+                    </label>
+                  )}
+                </div>
+              )}
 
               {bulkUploading && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-4 p-3 rounded-xl bg-primary/5 border border-primary/20 space-y-2">
                   <div className="flex items-center gap-3">
                     <Loader2 size={16} className="animate-spin text-primary" />
                     <span className="text-sm text-foreground font-medium flex-1">
-                      Assigning ads... {bulkProgress.current}/{bulkProgress.total}
+                      Distributing... {bulkProgress.current}/{bulkProgress.total}
                     </span>
                     <span className="text-xs font-bold text-primary">
                       {bulkProgress.total ? Math.round((bulkProgress.current / bulkProgress.total) * 100) : 0}%
@@ -472,11 +657,14 @@ const AdManager = () => {
 
               <button
                 onClick={() => bulkAssignMutation.mutate()}
-                disabled={!bulkFiles.length || bulkUploading || !allEpisodes.length}
+                disabled={
+                  (bulkMode === "library" ? bulkSelectedAds.length === 0 : bulkFiles.length === 0) ||
+                  bulkUploading || !bulkEpisodes.length
+                }
                 className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shadow-lg"
               >
                 {bulkUploading ? <Loader2 size={16} className="animate-spin" /> : <Shuffle size={16} />}
-                Distribute to {allEpisodes.length} Episodes
+                Distribute to {bulkEpisodes.length} Episodes
               </button>
             </div>
           </motion.div>
@@ -509,7 +697,9 @@ const AdManager = () => {
             >
               <option value="">Select episode...</option>
               {episodes.map((ep) => (
-                <option key={ep.id} value={ep.id}>Ep {ep.episode_number} — {ep.title}</option>
+                <option key={ep.id} value={ep.id}>
+                  Ep {ep.episode_number} — {ep.title} ({ep.duration_minutes || 24}min)
+                </option>
               ))}
             </select>
           </div>
@@ -524,6 +714,9 @@ const AdManager = () => {
               <Play size={16} className="text-primary" />
               <h3 className="font-semibold text-foreground">Ads</h3>
               <span className="text-xs text-muted-foreground bg-secondary px-2.5 py-0.5 rounded-full">{ads.length}</span>
+              <span className="text-[10px] text-muted-foreground ml-2">
+                Episode: {selectedEpisodeData?.duration_minutes || 24}min ({episodeDurationSec}s)
+              </span>
             </div>
             <button
               onClick={() => { resetAdForm(); setShowForm(true); setShowBulkForm(false); }}
@@ -545,9 +738,7 @@ const AdManager = () => {
                 <div className="rounded-2xl border border-primary/20 bg-card p-6 mb-6 shadow-lg">
                   <div className="flex items-center justify-between mb-5">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-xl bg-primary/10">
-                        <Plus size={14} className="text-primary" />
-                      </div>
+                      <div className="p-2 rounded-xl bg-primary/10"><Plus size={14} className="text-primary" /></div>
                       <h4 className="font-semibold text-foreground">New Ad Break</h4>
                     </div>
                     <button onClick={resetAdForm} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
@@ -555,6 +746,86 @@ const AdManager = () => {
                     </button>
                   </div>
 
+                  {/* Source toggle */}
+                  <div className="flex gap-2 mb-4">
+                    <button
+                      onClick={() => { setUseLibraryAd(false); setSelectedLibraryAd(null); }}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border transition-all ${
+                        !useLibraryAd ? "bg-primary/10 border-primary text-primary" : "bg-background border-border text-muted-foreground"
+                      }`}
+                    >
+                      <Upload size={12} /> Upload New
+                    </button>
+                    <button
+                      onClick={() => { setUseLibraryAd(true); setAdVideoFile(null); setDetectedDuration(null); }}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold border transition-all ${
+                        useLibraryAd ? "bg-primary/10 border-primary text-primary" : "bg-background border-border text-muted-foreground"
+                      }`}
+                    >
+                      <Library size={12} /> From Library ({adLibrary.length})
+                    </button>
+                  </div>
+
+                  {/* Library picker */}
+                  {useLibraryAd && (
+                    <div className="mb-4">
+                      {adLibrary.length === 0 ? (
+                        <p className="text-xs text-muted-foreground py-4 text-center">No ads in library. Upload one first.</p>
+                      ) : (
+                        <div className="grid gap-2 max-h-40 overflow-y-auto">
+                          {adLibrary.map((ad) => (
+                            <button
+                              key={ad.video_path}
+                              onClick={() => setSelectedLibraryAd(ad)}
+                              className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                                selectedLibraryAd?.video_path === ad.video_path
+                                  ? "bg-primary/10 border-primary"
+                                  : "bg-background border-border hover:border-primary/30"
+                              }`}
+                            >
+                              <Copy size={14} className={selectedLibraryAd?.video_path === ad.video_path ? "text-primary" : "text-muted-foreground"} />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-medium text-foreground truncate">{ad.title || "Untitled Ad"}</p>
+                                <p className="text-[10px] text-muted-foreground">{ad.duration_seconds}s</p>
+                              </div>
+                              {selectedLibraryAd?.video_path === ad.video_path && <Check size={14} className="text-primary" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Upload new */}
+                  {!useLibraryAd && (
+                    <div className="mb-4">
+                      <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <Video size={12} /> Ad Video
+                      </label>
+                      {adVideoFile ? (
+                        <div className="rounded-xl border border-border bg-background p-4 flex items-center gap-4">
+                          <Video size={24} className="text-primary flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-foreground truncate">{adVideoFile.name}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {(adVideoFile.size / 1024 / 1024).toFixed(1)} MB
+                              {detectedDuration && <span className="ml-2 text-primary font-semibold">· {detectedDuration}s auto-detected</span>}
+                            </p>
+                          </div>
+                          <button onClick={() => { setAdVideoFile(null); setDetectedDuration(null); }} className="text-[10px] text-destructive hover:underline font-medium">Remove</button>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center justify-center w-full py-8 rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
+                          <Upload size={24} className="text-muted-foreground mb-1.5" />
+                          <span className="text-xs text-muted-foreground">Click to upload ad video</span>
+                          <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM — duration auto-detected</span>
+                          <input type="file" accept="video/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleAdFileSelect(e.target.files[0])} />
+                        </label>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Title & Trigger */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
                       <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Ad Title (optional)</label>
@@ -562,59 +833,54 @@ const AdManager = () => {
                         type="text"
                         value={adForm.title}
                         onChange={(e) => setAdForm({ ...adForm, title: e.target.value })}
-                        placeholder="Sponsor ad"
+                        placeholder={useLibraryAd ? selectedLibraryAd?.title || "Sponsor ad" : "Sponsor ad"}
                         className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 transition-all placeholder:text-muted-foreground/40"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Trigger at (seconds)</label>
-                      <div className="relative">
-                        <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <input
-                          type="number"
-                          value={adForm.trigger_at_seconds}
-                          onChange={(e) => setAdForm({ ...adForm, trigger_at_seconds: e.target.value })}
-                          placeholder="e.g. 300"
-                          className="w-full bg-background border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 transition-all placeholder:text-muted-foreground/40"
-                        />
+                      <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Trigger Timing</label>
+                      <div className="flex gap-2 mb-2">
+                        <button
+                          onClick={() => setTriggerMode("auto")}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                            triggerMode === "auto" ? "bg-primary/10 border-primary text-primary" : "bg-background border-border text-muted-foreground"
+                          }`}
+                        >
+                          <Shuffle size={10} /> Auto
+                        </button>
+                        <button
+                          onClick={() => setTriggerMode("manual")}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                            triggerMode === "manual" ? "bg-primary/10 border-primary text-primary" : "bg-background border-border text-muted-foreground"
+                          }`}
+                        >
+                          <Clock size={10} /> Manual
+                        </button>
                       </div>
+                      {triggerMode === "auto" ? (
+                        <p className="text-[10px] text-muted-foreground">
+                          Will trigger at ~{formatSeconds(calcAutoTrigger(episodeDurationSec, ads.length))} (auto-spaced in {selectedEpisodeData?.duration_minutes || 24}min episode)
+                        </p>
+                      ) : (
+                        <div className="relative">
+                          <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                          <input
+                            type="number"
+                            value={manualTrigger}
+                            onChange={(e) => setManualTrigger(e.target.value)}
+                            max={episodeDurationSec}
+                            className="w-full bg-background border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 transition-all"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  {/* Ad video upload */}
-                  <div>
-                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                      <Video size={12} /> Ad Video
-                    </label>
-                    {adVideoFile ? (
-                      <div className="rounded-xl border border-border bg-background p-4 flex items-center gap-4">
-                        <Video size={24} className="text-primary flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-foreground truncate">{adVideoFile.name}</p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {(adVideoFile.size / 1024 / 1024).toFixed(1)} MB
-                            {detectedDuration && (
-                              <span className="ml-2 text-primary font-semibold">· Duration: {detectedDuration}s (auto-detected)</span>
-                            )}
-                          </p>
-                        </div>
-                        <button onClick={() => { setAdVideoFile(null); setDetectedDuration(null); }} className="text-[10px] text-destructive hover:underline font-medium">Remove</button>
-                      </div>
-                    ) : (
-                      <label className="flex flex-col items-center justify-center w-full py-8 rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
-                        <Upload size={24} className="text-muted-foreground mb-1.5" />
-                        <span className="text-xs text-muted-foreground">Click to upload ad video</span>
-                        <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM — duration auto-detected</span>
-                        <input type="file" accept="video/*" className="hidden" onChange={(e) => e.target.files?.[0] && handleAdFileSelect(e.target.files[0])} />
-                      </label>
-                    )}
-                  </div>
-
                   {uploading && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 p-3 rounded-xl bg-primary/5 border border-primary/20 space-y-2">
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2 mb-4 p-3 rounded-xl bg-primary/5 border border-primary/20 space-y-2">
                       <div className="flex items-center gap-3">
                         <Loader2 size={16} className="animate-spin text-primary" />
-                        <span className="text-sm text-foreground font-medium flex-1">Uploading ad video...</span>
+                        <span className="text-sm text-foreground font-medium flex-1">Uploading...</span>
                         <span className="text-xs font-bold text-primary">{uploadProgress}%</span>
                       </div>
                       <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
@@ -623,10 +889,10 @@ const AdManager = () => {
                     </motion.div>
                   )}
 
-                  <div className="flex gap-3 mt-5">
+                  <div className="flex gap-3">
                     <button
                       onClick={() => saveAdMutation.mutate()}
-                      disabled={!adVideoFile || uploading}
+                      disabled={(!useLibraryAd && !adVideoFile) || (useLibraryAd && !selectedLibraryAd) || uploading}
                       className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shadow-lg"
                     >
                       {uploading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
@@ -680,8 +946,6 @@ const AdManager = () => {
           )}
         </>
       )}
-
-      <video ref={videoPreviewRef} className="hidden" />
     </div>
   );
 };
