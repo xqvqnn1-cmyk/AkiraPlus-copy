@@ -71,7 +71,7 @@ const HeroBanner = () => {
         <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-background to-transparent" />
       </motion.div>
 
-      <div className="relative container mx-auto h-full flex items-end pb-24 px-4">
+      <motion.div className="relative container mx-auto h-full flex items-end pb-24 px-4" style={{ opacity: contentOpacity, y: contentY }}>
         <div className="max-w-2xl">
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
             <div className="flex items-center gap-3 mb-5">
