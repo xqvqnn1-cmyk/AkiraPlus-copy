@@ -685,7 +685,8 @@ const EpisodeManager = () => {
           title: form.title,
           description: form.description || null,
           episode_number: parseInt(form.episode_number) || 1,
-          duration_minutes: parseInt(form.duration_minutes) || 24,
+          duration_minutes: parseDurationToMinutes(form.duration_minutes),
+          duration_seconds: parseDurationToSeconds(form.duration_minutes),
         };
         if (thumbnail_url) basePayload.thumbnail_url = thumbnail_url;
         if (video_path) basePayload.video_path = video_path;
