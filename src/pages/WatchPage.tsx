@@ -3,6 +3,7 @@ import { useCallback, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
+import AdBanner from "@/components/AdBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
@@ -148,9 +149,13 @@ const WatchPage = () => {
               thumbnail={episode?.thumbnail_url || anime.poster_url || undefined}
               videoUrl={videoUrl || undefined}
               initialProgress={savedProgress?.progress_seconds}
+              autoPlay={true}
               onProgressUpdate={handleProgressUpdate}
               onEnded={handleEnded}
             />
+            <div className="mt-4">
+              <AdBanner placement="video" />
+            </div>
             <div className="mt-6">
               <h1 className="font-display text-xl font-bold text-foreground">
                 {anime.title}

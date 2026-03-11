@@ -14,6 +14,7 @@ interface VideoPlayerProps {
   thumbnail?: string;
   videoUrl?: string;
   initialProgress?: number;
+  autoPlay?: boolean;
   onProgressUpdate?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
 }
@@ -29,7 +30,7 @@ const formatTime = (seconds: number) => {
 const QUALITY_OPTIONS = ["Auto", "1080p", "720p", "480p", "360p"];
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl, initialProgress, onProgressUpdate, onEnded }: VideoPlayerProps) => {
+const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl, initialProgress, autoPlay = false, onProgressUpdate, onEnded }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -214,6 +215,7 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
           src={videoUrl}
           poster={thumbnail}
           className="w-full h-full object-contain bg-black"
+          autoPlay={autoPlay}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={handleTimeUpdate}
