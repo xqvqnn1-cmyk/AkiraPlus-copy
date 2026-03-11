@@ -512,7 +512,7 @@ const AnimeManager = () => {
                   <Edit size={14} />
                 </button>
                 <button
-                  onClick={() => { if (confirm("Delete this anime?")) deleteMutation.mutate(anime.id); }}
+                  onClick={() => setConfirmAction({ title: "Delete Anime", message: `Delete "${anime.title}"? This will remove all seasons and episodes.`, onConfirm: () => deleteMutation.mutate(anime.id) })}
                   className="p-2.5 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                   title="Delete"
                 >
