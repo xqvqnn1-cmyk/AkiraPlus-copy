@@ -156,7 +156,7 @@ const SettingsPage = () => {
           {/* Profile Section */}
           <section className="rounded-2xl border border-border bg-card p-6 mb-6">
             <h2 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <User size={18} className="text-primary" /> Profile
+              <User size={18} className="text-primary" /> {t("profile")}
             </h2>
             <div className="space-y-4">
               {/* Avatar Upload */}
