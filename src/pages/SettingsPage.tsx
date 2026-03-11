@@ -216,7 +216,7 @@ const SettingsPage = () => {
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 {updateProfile.isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                Save Changes
+                {t("saveChanges")}
               </button>
             </div>
           </section>
