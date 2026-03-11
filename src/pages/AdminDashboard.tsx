@@ -883,7 +883,7 @@ const EpisodeManager = () => {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (confirm(`Delete Season ${s.season_number} and all its episodes?`)) deleteSeasonMutation.mutate(s.id);
+                      setConfirmAction({ title: "Delete Season", message: `Delete Season ${s.season_number} and all its episodes?`, onConfirm: () => deleteSeasonMutation.mutate(s.id) });
                     }}
                     className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-destructive text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
                     title="Delete season"
