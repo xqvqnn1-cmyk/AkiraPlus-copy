@@ -201,7 +201,7 @@ const SettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Bio</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("bio")}</label>
                 <textarea
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
