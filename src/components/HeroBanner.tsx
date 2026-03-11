@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Play, Plus, Check, Star, Info } from "lucide-react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
+import { useI18n } from "@/hooks/useI18n";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import heroBanner from "@/assets/hero-banner.jpg";
