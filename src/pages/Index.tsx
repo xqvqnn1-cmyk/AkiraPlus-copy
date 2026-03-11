@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { Play, ChevronRight, Flame, Sparkles, Trophy, Loader2 } from "lucide-react";
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
+import { useI18n } from "@/hooks/useI18n";
 
 type DbAnime = {
   id: string;
