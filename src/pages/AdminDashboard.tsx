@@ -551,7 +551,7 @@ const EpisodeManager = () => {
   const [selectedSeason, setSelectedSeason] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editEpisodeId, setEditEpisodeId] = useState<string | null>(null);
-  const [form, setForm] = useState({ title: "", description: "", episode_number: "1", duration_minutes: "24" });
+  const [form, setForm] = useState({ title: "", description: "", episode_number: "1", duration_minutes: "24", skip_intro_start: "", skip_intro_end: "" });
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -699,6 +699,8 @@ const EpisodeManager = () => {
           episode_number: parseInt(form.episode_number) || 1,
           duration_minutes: parseDurationToMinutes(form.duration_minutes),
           duration_seconds: parseDurationToSeconds(form.duration_minutes),
+          skip_intro_start: form.skip_intro_start ? parseInt(form.skip_intro_start) : null,
+          skip_intro_end: form.skip_intro_end ? parseInt(form.skip_intro_end) : null,
         };
         if (thumbnail_url) basePayload.thumbnail_url = thumbnail_url;
         if (video_path) basePayload.video_path = video_path;
@@ -755,7 +757,7 @@ const EpisodeManager = () => {
   const resetEpisodeForm = () => {
     setShowForm(false);
     setEditEpisodeId(null);
-    setForm({ title: "", description: "", episode_number: String((episodes?.length || 0) + 1), duration_minutes: "24" });
+    setForm({ title: "", description: "", episode_number: String((episodes?.length || 0) + 1), duration_minutes: "24", skip_intro_start: "", skip_intro_end: "" });
     setThumbnailFile(null);
     setThumbnailPreview(null);
     setVideoFile(null);
@@ -768,6 +770,8 @@ const EpisodeManager = () => {
       description: ep.description || "",
       episode_number: String(ep.episode_number),
       duration_minutes: ep.duration_seconds ? `${Math.floor(ep.duration_seconds / 60)}:${(ep.duration_seconds % 60).toString().padStart(2, "0")}` : String(ep.duration_minutes || 24),
+      skip_intro_start: ep.skip_intro_start ? String(ep.skip_intro_start) : "",
+      skip_intro_end: ep.skip_intro_end ? String(ep.skip_intro_end) : "",
     });
     setThumbnailFile(null);
     setThumbnailPreview(ep.thumbnail_url || null);
@@ -943,7 +947,7 @@ const EpisodeManager = () => {
             <button
               onClick={() => {
                 resetEpisodeForm();
-                setForm({ title: "", description: "", episode_number: String(episodes.length + 1), duration_minutes: "24" });
+                setForm({ title: "", description: "", episode_number: String(episodes.length + 1), duration_minutes: "24", skip_intro_start: "", skip_intro_end: "" });
                 setShowForm(true);
               }}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity shadow-lg"
@@ -980,6 +984,13 @@ const EpisodeManager = () => {
                       <FormInput label="Title *" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="The Beginning" />
                     </div>
                     <FormInput label="Duration" type="text" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} icon={<Clock size={14} />} placeholder="Auto-detected" />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <FormInput label="Skip Intro Start (sec)" type="number" value={form.skip_intro_start} onChange={(e) => setForm({ ...form, skip_intro_start: e.target.value })} placeholder="e.g. 0" />
+                    <FormInput label="Skip Intro End (sec)" type="number" value={form.skip_intro_end} onChange={(e) => setForm({ ...form, skip_intro_end: e.target.value })} placeholder="e.g. 90" />
+                    <div className="flex items-end">
+                      <p className="text-[10px] text-muted-foreground pb-2">Leave empty if no intro to skip</p>
+                    </div>
                   </div>
                   <FormTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Episode synopsis..." />
 

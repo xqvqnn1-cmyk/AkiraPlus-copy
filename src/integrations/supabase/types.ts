@@ -24,6 +24,8 @@ export type Database = {
           id: string
           release_date: string | null
           season_id: string
+          skip_intro_end: number | null
+          skip_intro_start: number | null
           thumbnail_url: string | null
           title: string
           updated_at: string
@@ -38,6 +40,8 @@ export type Database = {
           id?: string
           release_date?: string | null
           season_id: string
+          skip_intro_end?: number | null
+          skip_intro_start?: number | null
           thumbnail_url?: string | null
           title: string
           updated_at?: string
@@ -52,6 +56,8 @@ export type Database = {
           id?: string
           release_date?: string | null
           season_id?: string
+          skip_intro_end?: number | null
+          skip_intro_start?: number | null
           thumbnail_url?: string | null
           title?: string
           updated_at?: string
