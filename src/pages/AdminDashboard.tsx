@@ -985,6 +985,13 @@ const EpisodeManager = () => {
                     </div>
                     <FormInput label="Duration" type="text" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} icon={<Clock size={14} />} placeholder="Auto-detected" />
                   </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <FormInput label="Skip Intro Start (sec)" type="number" value={form.skip_intro_start} onChange={(e) => setForm({ ...form, skip_intro_start: e.target.value })} placeholder="e.g. 0" />
+                    <FormInput label="Skip Intro End (sec)" type="number" value={form.skip_intro_end} onChange={(e) => setForm({ ...form, skip_intro_end: e.target.value })} placeholder="e.g. 90" />
+                    <div className="flex items-end">
+                      <p className="text-[10px] text-muted-foreground pb-2">Leave empty if no intro to skip</p>
+                    </div>
+                  </div>
                   <FormTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Episode synopsis..." />
 
                   {/* Media uploads */}
