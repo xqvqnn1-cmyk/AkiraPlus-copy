@@ -454,7 +454,33 @@ const VideoPlayer = ({
         </button>
       )}
 
-      {/* Settings Menu */}
+      {/* Skip Intro Button */}
+      <AnimatePresence>
+        {!playingAd && playing && skipIntroStart != null && skipIntroEnd != null && skipIntroEnd > skipIntroStart &&
+         currentTime >= skipIntroStart && currentTime < skipIntroEnd && (
+          <motion.button
+            key="skip-intro"
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 40 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+            onClick={() => {
+              if (videoRef.current) {
+                videoRef.current.currentTime = skipIntroEnd;
+              }
+            }}
+            className="absolute bottom-24 right-6 z-20 flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-white/10 backdrop-blur-2xl border border-white/20 text-white font-semibold text-sm shadow-[0_8px_32px_hsl(0_0%_0%/0.4),inset_0_1px_0_hsl(0_0%_100%/0.1)] hover:bg-white/20 hover:border-white/30 hover:shadow-[0_8px_32px_hsl(265_85%_58%/0.3)] transition-all duration-300 group/skip"
+          >
+            <SkipForward size={16} className="group-hover/skip:text-primary transition-colors" />
+            Skip Intro
+            <span className="text-[10px] text-white/50 font-normal ml-1">
+              {Math.ceil(skipIntroEnd - currentTime)}s
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+
       <AnimatePresence>
         {showSettings && !playingAd && (
           <motion.div
