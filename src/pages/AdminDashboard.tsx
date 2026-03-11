@@ -532,6 +532,7 @@ const AnimeManager = () => {
 const EpisodeManager = () => {
   const queryClient = useQueryClient();
   const [selectedAnime, setSelectedAnime] = useState("");
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [selectedSeason, setSelectedSeason] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editEpisodeId, setEditEpisodeId] = useState<string | null>(null);
