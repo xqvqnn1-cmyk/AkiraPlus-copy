@@ -14,8 +14,9 @@ import { toast } from "sonner";
 
 import SupportManager from "@/components/admin/SupportManager";
 import PremiumManager from "@/components/admin/PremiumManager";
+import AdManager from "@/components/admin/AdManager";
 
-type Tab = "anime" | "episodes" | "schedule" | "premium" | "support";
+type Tab = "anime" | "episodes" | "schedule" | "ads" | "premium" | "support";
 
 const AdminDashboard = () => {
   const { user } = useAuth();
