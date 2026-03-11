@@ -32,6 +32,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <I18nProvider>
           <Navbar />
           <Routes>
             <Route path="/" element={<Index />} />
