@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings } from "lucide-react";
+import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings, Sun, Moon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from "@/hooks/useTheme";
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -25,6 +26,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const { isAdmin } = useIsAdmin();
+  const { theme, toggleTheme } = useTheme();
 
   const handleSignOut = async () => {
     await signOut();
@@ -104,6 +106,13 @@ const Navbar = () => {
               <Link to="/settings" className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all" title="Settings">
                 <Settings size={16} />
               </Link>
+              <button
+                onClick={toggleTheme}
+                className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all"
+                title={theme === "dark" ? "Light mode" : "Dark mode"}
+              >
+                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              </button>
               <span className="text-xs text-muted-foreground truncate max-w-[100px] px-2">{user.email}</span>
               <button
                 onClick={handleSignOut}
@@ -222,6 +231,13 @@ const Navbar = () => {
                   <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium">
                     <Settings size={16} /> Settings
                   </Link>
+                  <button
+                    onClick={toggleTheme}
+                    className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium"
+                  >
+                    {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                    {theme === "dark" ? "Light Mode" : "Dark Mode"}
+                  </button>
                   <button
                     onClick={() => { handleSignOut(); setMobileOpen(false); }}
                     className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium mt-1"
