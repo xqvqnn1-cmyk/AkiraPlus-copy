@@ -276,7 +276,7 @@ const SettingsPage = () => {
               onClick={deleteAccount}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-destructive text-destructive-foreground text-sm font-medium hover:opacity-90 transition-opacity"
             >
-              <Trash2 size={14} /> Delete Account
+              <Trash2 size={14} /> {t("deleteAccount")}
             </button>
           </section>
         </motion.div>
