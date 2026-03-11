@@ -308,6 +308,44 @@ export type Database = {
         }
         Relationships: []
       }
+      episode_ads: {
+        Row: {
+          created_at: string
+          duration_seconds: number
+          episode_id: string
+          id: string
+          title: string | null
+          trigger_at_seconds: number
+          video_path: string
+        }
+        Insert: {
+          created_at?: string
+          duration_seconds?: number
+          episode_id: string
+          id?: string
+          title?: string | null
+          trigger_at_seconds?: number
+          video_path: string
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number
+          episode_id?: string
+          id?: string
+          title?: string | null
+          trigger_at_seconds?: number
+          video_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episode_ads_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "anime_episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null

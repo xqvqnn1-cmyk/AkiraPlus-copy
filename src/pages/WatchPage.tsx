@@ -7,11 +7,13 @@ import AdBanner from "@/components/AdBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
+import { usePremium } from "@/hooks/usePremium";
 
 const WatchPage = () => {
   const { animeId, seasonId, episodeId } = useParams();
   const navigate = useNavigate();
   const { upsertProgress, history } = useWatchHistory();
+  const { isPremium } = usePremium();
 
   // Fetch anime by slug
   const { data: anime, isLoading: animeLoading } = useQuery({
@@ -88,6 +90,47 @@ const WatchPage = () => {
     staleTime: 30 * 60 * 1000,
   });
 
+  // Fetch ads for this episode (only for non-premium users)
+  const { data: adsRaw = [] } = useQuery({
+    queryKey: ["episode_ads_player", episodeId],
+    queryFn: async () => {
+      if (!episodeId) return [];
+      const { data, error } = await supabase
+        .from("episode_ads")
+        .select("*")
+        .eq("episode_id", episodeId)
+        .order("trigger_at_seconds");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!episodeId && !isPremium,
+  });
+
+  // Generate signed URLs for ad videos
+  const { data: ads = [] } = useQuery({
+    queryKey: ["episode_ad_urls", adsRaw.map((a: any) => a.id).join(",")],
+    queryFn: async () => {
+      const results = [];
+      for (const ad of adsRaw) {
+        const { data, error } = await supabase.storage
+          .from("videos")
+          .createSignedUrl((ad as any).video_path, 3600);
+        if (!error && data) {
+          results.push({
+            id: (ad as any).id,
+            trigger_at_seconds: (ad as any).trigger_at_seconds,
+            duration_seconds: (ad as any).duration_seconds,
+            video_url: data.signedUrl,
+            title: (ad as any).title,
+          });
+        }
+      }
+      return results;
+    },
+    enabled: adsRaw.length > 0 && !isPremium,
+    staleTime: 30 * 60 * 1000,
+  });
+
   // Get saved progress for this episode
   const savedProgress = history.find((h) => h.episode_id === episodeId);
 
@@ -150,6 +193,8 @@ const WatchPage = () => {
               videoUrl={videoUrl || undefined}
               initialProgress={savedProgress?.progress_seconds}
               autoPlay={true}
+              ads={ads}
+              isPremium={isPremium}
               onProgressUpdate={handleProgressUpdate}
               onEnded={handleEnded}
             />

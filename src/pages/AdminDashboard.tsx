@@ -14,8 +14,9 @@ import { toast } from "sonner";
 
 import SupportManager from "@/components/admin/SupportManager";
 import PremiumManager from "@/components/admin/PremiumManager";
+import AdManager from "@/components/admin/AdManager";
 
-type Tab = "anime" | "episodes" | "schedule" | "premium" | "support";
+type Tab = "anime" | "episodes" | "schedule" | "ads" | "premium" | "support";
 
 const AdminDashboard = () => {
   const { user } = useAuth();
@@ -45,6 +46,7 @@ const AdminDashboard = () => {
     { id: "anime", label: "Anime Series", icon: <Tv size={16} /> },
     { id: "episodes", label: "Seasons & Episodes", icon: <Film size={16} /> },
     { id: "schedule", label: "Schedule", icon: <Calendar size={16} /> },
+    { id: "ads", label: "Ads", icon: <Play size={16} /> },
     { id: "premium", label: "Premium", icon: <Sparkles size={16} /> },
     { id: "support", label: "Support", icon: <Clock size={16} /> },
   ];
@@ -91,6 +93,7 @@ const AdminDashboard = () => {
               {tab === "anime" && <AnimeManager />}
               {tab === "episodes" && <EpisodeManager />}
               {tab === "schedule" && <ScheduleManager />}
+              {tab === "ads" && <AdManager />}
               {tab === "premium" && <PremiumManager />}
               {tab === "support" && <SupportManager />}
             </motion.div>

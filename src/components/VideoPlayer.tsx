@@ -6,6 +6,14 @@ import {
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
+interface AdBreak {
+  id: string;
+  trigger_at_seconds: number;
+  duration_seconds: number;
+  video_url: string;
+  title?: string;
+}
+
 interface VideoPlayerProps {
   animeTitle: string;
   episodeTitle: string;
@@ -15,6 +23,8 @@ interface VideoPlayerProps {
   videoUrl?: string;
   initialProgress?: number;
   autoPlay?: boolean;
+  ads?: AdBreak[];
+  isPremium?: boolean;
   onProgressUpdate?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
 }
@@ -30,8 +40,13 @@ const formatTime = (seconds: number) => {
 const QUALITY_OPTIONS = ["Auto", "1080p", "720p", "480p", "360p"];
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl, initialProgress, autoPlay = false, onProgressUpdate, onEnded }: VideoPlayerProps) => {
+const VideoPlayer = ({
+  animeTitle, episodeTitle, episodeNumber, animeSlug, thumbnail, videoUrl,
+  initialProgress, autoPlay = false, ads = [], isPremium = false,
+  onProgressUpdate, onEnded,
+}: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const adVideoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -51,29 +66,37 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
   const progressSaveInterval = useRef<ReturnType<typeof setInterval>>();
   const hasRestoredProgress = useRef(false);
 
+  // Ad state
+  const [playingAd, setPlayingAd] = useState(false);
+  const [currentAd, setCurrentAd] = useState<AdBreak | null>(null);
+  const [adTimeRemaining, setAdTimeRemaining] = useState(0);
+  const [playedAdIds, setPlayedAdIds] = useState<Set<string>>(new Set());
+  const adCheckRef = useRef(false);
+
   const hasVideo = !!videoUrl;
+  const showAds = !isPremium && ads.length > 0;
 
   const scheduleHide = useCallback(() => {
     if (hideTimeout.current) clearTimeout(hideTimeout.current);
     setShowControls(true);
-    if (playing) {
+    if (playing && !playingAd) {
       hideTimeout.current = setTimeout(() => { setShowControls(false); setShowSettings(false); }, 3000);
     }
-  }, [playing]);
+  }, [playing, playingAd]);
 
   useEffect(() => {
     return () => { if (hideTimeout.current) clearTimeout(hideTimeout.current); };
   }, []);
 
   useEffect(() => {
-    if (!playing) setShowControls(true);
+    if (!playing || playingAd) setShowControls(true);
     else scheduleHide();
-  }, [playing, scheduleHide]);
+  }, [playing, playingAd, scheduleHide]);
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (!hasVideo || !videoRef.current) return;
+      if (!hasVideo || !videoRef.current || playingAd) return;
       const target = e.target as HTMLElement;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
 
@@ -103,7 +126,7 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [hasVideo, playing, muted]);
+  }, [hasVideo, playing, muted, playingAd]);
 
   // Restore initial progress
   useEffect(() => {
@@ -123,17 +146,66 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
   // Save progress every 10 seconds
   useEffect(() => {
     if (progressSaveInterval.current) clearInterval(progressSaveInterval.current);
-    if (playing && onProgressUpdate && videoRef.current) {
+    if (playing && !playingAd && onProgressUpdate && videoRef.current) {
       progressSaveInterval.current = setInterval(() => {
         const v = videoRef.current;
         if (v && v.duration) onProgressUpdate(v.currentTime, v.duration);
       }, 10000);
     }
     return () => { if (progressSaveInterval.current) clearInterval(progressSaveInterval.current); };
-  }, [playing, onProgressUpdate]);
+  }, [playing, playingAd, onProgressUpdate]);
+
+  // Check for ad triggers during playback
+  useEffect(() => {
+    if (!showAds || playingAd || !playing) return;
+
+    const checkAd = () => {
+      if (adCheckRef.current || !videoRef.current) return;
+      const ct = videoRef.current.currentTime;
+      for (const ad of ads) {
+        if (playedAdIds.has(ad.id)) continue;
+        // Trigger if within 0.5s of the ad trigger point
+        if (Math.abs(ct - ad.trigger_at_seconds) < 0.5) {
+          adCheckRef.current = true;
+          triggerAd(ad);
+          return;
+        }
+      }
+    };
+
+    const interval = setInterval(checkAd, 250);
+    return () => clearInterval(interval);
+  }, [showAds, playingAd, playing, ads, playedAdIds]);
+
+  const triggerAd = (ad: AdBreak) => {
+    if (!videoRef.current) return;
+    videoRef.current.pause();
+    setCurrentAd(ad);
+    setPlayingAd(true);
+    setAdTimeRemaining(ad.duration_seconds);
+  };
+
+  const handleAdEnded = () => {
+    if (currentAd) {
+      setPlayedAdIds((prev) => new Set(prev).add(currentAd.id));
+    }
+    setPlayingAd(false);
+    setCurrentAd(null);
+    adCheckRef.current = false;
+    // Resume main video
+    if (videoRef.current) {
+      videoRef.current.play();
+    }
+  };
+
+  const handleAdTimeUpdate = () => {
+    if (!adVideoRef.current || !currentAd) return;
+    const remaining = Math.ceil(currentAd.duration_seconds - adVideoRef.current.currentTime);
+    setAdTimeRemaining(Math.max(0, remaining));
+  };
 
   const togglePlay = () => {
-    if (!videoRef.current || !hasVideo) return;
+    if (!videoRef.current || !hasVideo || playingAd) return;
     if (playing) {
       videoRef.current.pause();
       if (onProgressUpdate && videoRef.current.duration) {
@@ -156,7 +228,7 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
   };
 
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!videoRef.current) return;
+    if (!videoRef.current || playingAd) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const pct = (e.clientX - rect.left) / rect.width;
     videoRef.current.currentTime = pct * (videoRef.current.duration || 0);
@@ -190,7 +262,7 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
   };
 
   const skip = (seconds: number) => {
-    if (!videoRef.current) return;
+    if (!videoRef.current || playingAd) return;
     videoRef.current.currentTime = Math.max(0, Math.min(videoRef.current.duration, videoRef.current.currentTime + seconds));
   };
 
@@ -201,20 +273,29 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
     setSettingsTab("main");
   };
 
+  // Calculate ad marker positions as percentage of duration
+  const adMarkers = showAds && duration > 0
+    ? ads.map((ad) => ({
+        id: ad.id,
+        position: (ad.trigger_at_seconds / duration) * 100,
+        played: playedAdIds.has(ad.id),
+      }))
+    : [];
+
   return (
     <div
       ref={containerRef}
       className="relative w-full aspect-video bg-black rounded-xl overflow-hidden group"
       onMouseMove={scheduleHide}
-      onMouseLeave={() => { if (playing) { setShowControls(false); setShowSettings(false); } }}
+      onMouseLeave={() => { if (playing && !playingAd) { setShowControls(false); setShowSettings(false); } }}
     >
-      {/* Video element */}
+      {/* Main video element */}
       {hasVideo ? (
         <video
           ref={videoRef}
           src={videoUrl}
           poster={thumbnail}
-          className="w-full h-full object-contain bg-black"
+          className={`w-full h-full object-contain bg-black ${playingAd ? "hidden" : ""}`}
           autoPlay={autoPlay}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
@@ -238,29 +319,60 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
         </>
       )}
 
+      {/* Ad video overlay */}
+      {playingAd && currentAd && (
+        <div className="absolute inset-0 z-30 bg-black">
+          <video
+            ref={adVideoRef}
+            src={currentAd.video_url}
+            className="w-full h-full object-contain"
+            autoPlay
+            onTimeUpdate={handleAdTimeUpdate}
+            onEnded={handleAdEnded}
+            onError={handleAdEnded}
+            playsInline
+          />
+          {/* Ad overlay UI */}
+          <div className="absolute top-4 right-4 z-40 flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-lg bg-yellow-500 text-black text-xs font-bold flex items-center gap-1.5">
+              AD · {adTimeRemaining}s
+            </div>
+          </div>
+          {currentAd.title && (
+            <div className="absolute bottom-4 left-4 z-40">
+              <p className="text-xs text-white/70">{currentAd.title}</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Dark overlay */}
-      <div className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0"} pointer-events-none`} />
+      {!playingAd && (
+        <div className={`absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0"} pointer-events-none`} />
+      )}
 
       {/* Loading spinner */}
-      {loading && (
+      {loading && !playingAd && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <Loader2 size={40} className="animate-spin text-primary" />
         </div>
       )}
 
       {/* Top bar */}
-      <div className={`absolute top-0 left-0 right-0 p-4 flex items-center gap-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
-        <Link to={`/anime/${animeSlug}`} className="p-2 rounded-lg bg-background/50 backdrop-blur-sm text-foreground hover:bg-background/70 transition-colors">
-          <ChevronLeft size={20} />
-        </Link>
-        <div>
-          <p className="text-xs text-white/70">{animeTitle}</p>
-          <p className="text-sm font-semibold text-white">E{episodeNumber} - {episodeTitle}</p>
+      {!playingAd && (
+        <div className={`absolute top-0 left-0 right-0 p-4 flex items-center gap-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
+          <Link to={`/anime/${animeSlug}`} className="p-2 rounded-lg bg-background/50 backdrop-blur-sm text-foreground hover:bg-background/70 transition-colors">
+            <ChevronLeft size={20} />
+          </Link>
+          <div>
+            <p className="text-xs text-white/70">{animeTitle}</p>
+            <p className="text-sm font-semibold text-white">E{episodeNumber} - {episodeTitle}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Center play button */}
-      {!loading && (
+      {!loading && !playingAd && (
         <button
           onClick={togglePlay}
           className="absolute inset-0 flex items-center justify-center z-[5]"
@@ -273,7 +385,7 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
 
       {/* Settings Menu */}
       <AnimatePresence>
-        {showSettings && (
+        {showSettings && !playingAd && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -343,53 +455,69 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
       </AnimatePresence>
 
       {/* Bottom controls */}
-      <div className={`absolute bottom-0 left-0 right-0 p-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
-        {/* Progress bar */}
-        <div
-          className="w-full h-1.5 bg-white/20 rounded-full mb-4 cursor-pointer group/progress relative"
-          onClick={handleSeek}
-        >
-          <div className="absolute inset-y-0 left-0 rounded-full bg-white/20 transition-all" style={{ width: `${buffered}%` }} />
-          <div className="relative h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }}>
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-lg opacity-0 group-hover/progress:opacity-100 transition-opacity" />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={togglePlay} className="p-1.5 text-white hover:text-primary transition-colors">
-              {playing ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}
-            </button>
-            <button onClick={() => skip(-10)} className="p-1.5 text-white hover:text-primary transition-colors">
-              <SkipBack size={18} />
-            </button>
-            <button onClick={() => skip(10)} className="p-1.5 text-white hover:text-primary transition-colors">
-              <SkipForward size={18} />
-            </button>
-            <button onClick={toggleMute} className="p-1.5 text-white hover:text-primary transition-colors">
-              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-            </button>
-            <div className="w-16 h-1 bg-white/20 rounded-full cursor-pointer hidden sm:block" onClick={handleVolumeChange}>
-              <div className="h-full rounded-full bg-white transition-all" style={{ width: `${muted ? 0 : volume * 100}%` }} />
+      {!playingAd && (
+        <div className={`absolute bottom-0 left-0 right-0 p-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
+          {/* Progress bar */}
+          <div
+            className="w-full h-1.5 bg-white/20 rounded-full mb-4 cursor-pointer group/progress relative"
+            onClick={handleSeek}
+          >
+            <div className="absolute inset-y-0 left-0 rounded-full bg-white/20 transition-all" style={{ width: `${buffered}%` }} />
+            <div className="relative h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }}>
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-lg opacity-0 group-hover/progress:opacity-100 transition-opacity" />
             </div>
-            <span className="text-xs text-white/70 ml-2">
-              {hasVideo ? `${formatTime(currentTime)} / ${formatTime(duration)}` : "0:00 / 0:00"}
-            </span>
+
+            {/* Ad markers (yellow dots) */}
+            {adMarkers.map((marker) => (
+              <div
+                key={marker.id}
+                className="absolute top-1/2 -translate-y-1/2 z-10"
+                style={{ left: `${marker.position}%` }}
+                title="Ad break"
+              >
+                <div className={`w-2.5 h-2.5 rounded-full shadow-md border border-black/20 ${
+                  marker.played ? "bg-yellow-500/40" : "bg-yellow-400"
+                }`} />
+              </div>
+            ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => { setShowSettings(!showSettings); setSettingsTab("main"); }}
-              className={`p-1.5 transition-colors ${showSettings ? "text-primary" : "text-white hover:text-primary"}`}
-            >
-              <Settings size={18} />
-            </button>
-            <button onClick={toggleFullscreen} className="p-1.5 text-white hover:text-primary transition-colors">
-              {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-            </button>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button onClick={togglePlay} className="p-1.5 text-white hover:text-primary transition-colors">
+                {playing ? <Pause size={20} /> : <Play size={20} fill="currentColor" />}
+              </button>
+              <button onClick={() => skip(-10)} className="p-1.5 text-white hover:text-primary transition-colors">
+                <SkipBack size={18} />
+              </button>
+              <button onClick={() => skip(10)} className="p-1.5 text-white hover:text-primary transition-colors">
+                <SkipForward size={18} />
+              </button>
+              <button onClick={toggleMute} className="p-1.5 text-white hover:text-primary transition-colors">
+                {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+              </button>
+              <div className="w-16 h-1 bg-white/20 rounded-full cursor-pointer hidden sm:block" onClick={handleVolumeChange}>
+                <div className="h-full rounded-full bg-white transition-all" style={{ width: `${muted ? 0 : volume * 100}%` }} />
+              </div>
+              <span className="text-xs text-white/70 ml-2">
+                {hasVideo ? `${formatTime(currentTime)} / ${formatTime(duration)}` : "0:00 / 0:00"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => { setShowSettings(!showSettings); setSettingsTab("main"); }}
+                className={`p-1.5 transition-colors ${showSettings ? "text-primary" : "text-white hover:text-primary"}`}
+              >
+                <Settings size={18} />
+              </button>
+              <button onClick={toggleFullscreen} className="p-1.5 text-white hover:text-primary transition-colors">
+                {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* No video overlay */}
       {!hasVideo && (
