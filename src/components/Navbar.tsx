@@ -239,20 +239,20 @@ const Navbar = () => {
               {user ? (
                 <>
                   <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium">
-                    <Settings size={16} /> Settings
+                    <Settings size={16} /> {t("settings")}
                   </Link>
                   <button
                     onClick={toggleTheme}
                     className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium"
                   >
                     {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                    {theme === "dark" ? "Light Mode" : "Dark Mode"}
+                    {theme === "dark" ? t("lightMode") : t("darkMode")}
                   </button>
                   <button
                     onClick={() => { handleSignOut(); setMobileOpen(false); }}
                     className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium mt-1"
                   >
-                    <LogOut size={16} /> Sign Out
+                    <LogOut size={16} /> {t("signOut")}
                   </button>
                 </>
               ) : (
