@@ -105,6 +105,11 @@ const Navbar = () => {
                   <Shield size={16} />
                 </Link>
               )}
+              {isMod && !isAdmin && (
+                <Link to="/mod" className="p-2.5 rounded-xl text-accent hover:bg-accent/10 transition-all" title="Mod Panel">
+                  <MessageSquare size={16} />
+                </Link>
+              )}
               <Link to="/settings" className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all" title="Settings">
                 <Settings size={16} />
               </Link>
