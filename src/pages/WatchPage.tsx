@@ -148,6 +148,7 @@ const WatchPage = () => {
               thumbnail={episode?.thumbnail_url || anime.poster_url || undefined}
               videoUrl={videoUrl || undefined}
               initialProgress={savedProgress?.progress_seconds}
+              autoPlay={true}
               onProgressUpdate={handleProgressUpdate}
               onEnded={handleEnded}
             />

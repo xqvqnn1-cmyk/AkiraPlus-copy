@@ -215,6 +215,7 @@ const VideoPlayer = ({ animeTitle, episodeTitle, episodeNumber, animeSlug, thumb
           src={videoUrl}
           poster={thumbnail}
           className="w-full h-full object-contain bg-black"
+          autoPlay={autoPlay}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={handleTimeUpdate}
