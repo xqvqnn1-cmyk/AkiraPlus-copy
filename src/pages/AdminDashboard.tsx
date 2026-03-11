@@ -178,6 +178,7 @@ const AnimeManager = () => {
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [posterPreview, setPosterPreview] = useState<string | null>(null);
   const [uploadingPoster, setUploadingPoster] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
