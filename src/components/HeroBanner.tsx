@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 const HeroBanner = () => {
   const { user } = useAuth();
+  const { t } = useI18n();
   const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
   const { data: dbFeatured } = useQuery({
     queryKey: ["featured_anime"],
