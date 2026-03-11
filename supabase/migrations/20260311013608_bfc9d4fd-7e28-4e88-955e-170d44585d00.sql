@@ -1,0 +1,1 @@
+ALTER TABLE public.anime_episodes ADD COLUMN IF NOT EXISTS duration_seconds integer DEFAULT NULL;
