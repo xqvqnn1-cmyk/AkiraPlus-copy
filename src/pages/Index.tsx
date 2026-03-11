@@ -116,6 +116,9 @@ const Index = () => {
       <HeroBanner />
       <div className="-mt-16 relative z-10">
         <ContinueWatching />
+        <div className="container mx-auto px-4 py-4">
+          <AdBanner />
+        </div>
         <DbAnimeRow title="🔥 Popular" anime={popular} isLoading={isLoading} />
         <DbAnimeRow title="✨ New Releases" anime={newReleases} isLoading={isLoading} />
         <DbAnimeRow title="🏆 Completed Series" anime={completed} isLoading={isLoading} />
