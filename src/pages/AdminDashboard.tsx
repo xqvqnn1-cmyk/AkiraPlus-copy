@@ -708,6 +708,21 @@ const EpisodeManager = () => {
           if (error) throw error;
         } else {
           basePayload.season_id = selectedSeason;
+          // Check if episode_number already exists and find next available
+          const { data: existing } = await supabase
+            .from("anime_episodes")
+            .select("episode_number")
+            .eq("season_id", selectedSeason)
+            .eq("episode_number", basePayload.episode_number);
+          if (existing && existing.length > 0) {
+            const { data: allEps } = await supabase
+              .from("anime_episodes")
+              .select("episode_number")
+              .eq("season_id", selectedSeason)
+              .order("episode_number", { ascending: false })
+              .limit(1);
+            basePayload.episode_number = (allEps?.[0]?.episode_number || 0) + 1;
+          }
           const { error } = await supabase.from("anime_episodes").insert(basePayload);
           if (error) throw error;
         }
@@ -964,7 +979,7 @@ const EpisodeManager = () => {
                     <div className="md:col-span-2">
                       <FormInput label="Title *" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="The Beginning" />
                     </div>
-                    <FormInput label="Duration (min)" type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} icon={<Clock size={14} />} />
+                    <FormInput label="Duration" type="text" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} icon={<Clock size={14} />} placeholder="Auto-detected" />
                   </div>
                   <FormTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Episode synopsis..." />
 
@@ -1022,11 +1037,38 @@ const EpisodeManager = () => {
                               const video = document.createElement("video");
                               video.preload = "metadata";
                               video.onloadedmetadata = () => {
-                                URL.revokeObjectURL(video.src);
                                 const totalSecs = Math.round(video.duration);
                                 const mins = Math.floor(totalSecs / 60);
                                 const secs = totalSecs % 60;
                                 setForm((f) => ({ ...f, duration_minutes: `${mins}:${secs.toString().padStart(2, "0")}` }));
+
+                                // Auto-generate thumbnail from video at 10% mark
+                                if (!thumbnailFile && !thumbnailPreview) {
+                                  video.currentTime = Math.min(video.duration * 0.1, 5);
+                                }
+                              };
+                              video.onseeked = () => {
+                                try {
+                                  const canvas = document.createElement("canvas");
+                                  canvas.width = video.videoWidth || 640;
+                                  canvas.height = video.videoHeight || 360;
+                                  const ctx = canvas.getContext("2d");
+                                  if (ctx) {
+                                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                                    canvas.toBlob((blob) => {
+                                      if (blob) {
+                                        const thumbFile = new File([blob], "auto-thumb.jpg", { type: "image/jpeg" });
+                                        setThumbnailFile(thumbFile);
+                                        setThumbnailPreview(URL.createObjectURL(blob));
+                                      }
+                                      URL.revokeObjectURL(video.src);
+                                    }, "image/jpeg", 0.85);
+                                  } else {
+                                    URL.revokeObjectURL(video.src);
+                                  }
+                                } catch {
+                                  URL.revokeObjectURL(video.src);
+                                }
                               };
                               video.src = URL.createObjectURL(file);
                             }
