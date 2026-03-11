@@ -76,7 +76,7 @@ const HeroBanner = () => {
         <div className="max-w-2xl">
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
             <div className="flex items-center gap-3 mb-5">
-              <span className="px-3 py-1 rounded-lg bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm">Featured</span>
+              <span className="px-3 py-1 rounded-lg bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm">{t("featured")}</span>
               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card/60 backdrop-blur-sm border border-border/30">
                 <Star size={12} className="text-primary fill-primary" />
                 <span className="text-xs font-bold text-foreground">{anime.score}</span>
