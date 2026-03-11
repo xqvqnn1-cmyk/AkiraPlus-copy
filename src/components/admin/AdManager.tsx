@@ -239,13 +239,16 @@ const AdManager = () => {
           ? calcAutoTrigger(episodeDurationSec, ads.length)
           : parseInt(manualTrigger) || 0;
 
-        const { error } = await supabase.from("episode_ads").insert({
+        const payload = {
           episode_id: selectedEpisode,
           trigger_at_seconds: triggerAt,
           duration_seconds: duration,
           video_path: videoPath,
           title: adForm.title || (useLibraryAd ? selectedLibraryAd?.title : null) || null,
-        } as any);
+        };
+        console.log("Inserting ad:", payload);
+        const { error, data: insertedData } = await supabase.from("episode_ads").insert(payload as any).select();
+        console.log("Insert result:", { error, insertedData });
         if (error) throw error;
       } finally {
         setUploading(false);
