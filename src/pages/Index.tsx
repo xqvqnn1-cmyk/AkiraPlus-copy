@@ -78,7 +78,7 @@ const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: R
           {icon} {title}
         </motion.h2>
         <Link to="/browse" className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/10">
-          View All <ChevronRight size={14} />
+          {viewAllLabel} <ChevronRight size={14} />
         </Link>
       </div>
       {isLoading ? (
