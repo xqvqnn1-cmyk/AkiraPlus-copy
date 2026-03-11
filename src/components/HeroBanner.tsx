@@ -124,7 +124,7 @@ const HeroBanner = () => {
             </div>
           </motion.div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 };
