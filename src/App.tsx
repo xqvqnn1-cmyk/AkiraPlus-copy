@@ -52,6 +52,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
           <AniBot />
+          </I18nProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
