@@ -979,7 +979,7 @@ const EpisodeManager = () => {
                     <div className="md:col-span-2">
                       <FormInput label="Title *" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="The Beginning" />
                     </div>
-                    <FormInput label="Duration (min)" type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} icon={<Clock size={14} />} />
+                    <FormInput label="Duration" type="text" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} icon={<Clock size={14} />} placeholder="Auto-detected" />
                   </div>
                   <FormTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Episode synopsis..." />
 
