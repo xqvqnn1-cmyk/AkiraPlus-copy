@@ -1,5 +1,6 @@
 import HeroBanner from "@/components/HeroBanner";
 import ContinueWatching from "@/components/ContinueWatching";
+import AdBanner from "@/components/AdBanner";
 import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
