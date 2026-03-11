@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Play, ChevronRight } from "lucide-react";
+import { Play, ChevronRight, Flame, Sparkles, Trophy } from "lucide-react";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 
@@ -54,11 +54,13 @@ const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => (
   </motion.div>
 );
 
-const DbAnimeRow = ({ title, anime, isLoading }: { title: string; anime: DbAnime[]; isLoading: boolean }) => (
+const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => (
   <section className="py-8">
     <div className="container mx-auto px-4">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="font-display text-xl md:text-2xl font-bold text-foreground">{title}</h2>
+        <h2 className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
+          {icon} {title}
+        </h2>
         <Link to="/browse" className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 transition-colors font-medium">
           View All <ChevronRight size={16} />
         </Link>
@@ -119,9 +121,9 @@ const Index = () => {
         <div className="container mx-auto px-4 py-4">
           <AdBanner />
         </div>
-        <DbAnimeRow title="🔥 Popular" anime={popular} isLoading={isLoading} />
-        <DbAnimeRow title="✨ New Releases" anime={newReleases} isLoading={isLoading} />
-        <DbAnimeRow title="🏆 Completed Series" anime={completed} isLoading={isLoading} />
+        <DbAnimeRow title="Popular" icon={<Flame size={22} className="text-orange-500" />} anime={popular} isLoading={isLoading} />
+        <DbAnimeRow title="New Releases" icon={<Sparkles size={22} className="text-primary" />} anime={newReleases} isLoading={isLoading} />
+        <DbAnimeRow title="Completed Series" icon={<Trophy size={22} className="text-yellow-500" />} anime={completed} isLoading={isLoading} />
       </div>
       <Footer />
     </main>
