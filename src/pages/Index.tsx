@@ -68,9 +68,14 @@ const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: R
   <section ref={sectionRef} className="py-10">
     <div className="container mx-auto px-4">
       <div className="flex items-center justify-between mb-7">
-        <h2 className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2.5">
+        <motion.h2
+          initial={{ opacity: 0, x: -20 }}
+          animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
+          transition={{ duration: 0.5 }}
+          className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2.5"
+        >
           {icon} {title}
-        </h2>
+        </motion.h2>
         <Link to="/browse" className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/10">
           View All <ChevronRight size={14} />
         </Link>
