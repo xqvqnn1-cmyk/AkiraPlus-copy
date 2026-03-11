@@ -8,7 +8,6 @@ import CommentSection from "@/components/CommentSection";
 import PremiumBanner from "@/components/PremiumBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { useQuery } from "@tanstack/react-query";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { usePremium } from "@/hooks/usePremium";
 
