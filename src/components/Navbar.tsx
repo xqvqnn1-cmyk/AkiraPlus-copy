@@ -4,6 +4,7 @@ import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings, Sun, Moon,
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useIsMod } from "@/hooks/useIsMod";
 import { supabase } from "@/integrations/supabase/client";
 import { useTheme } from "@/hooks/useTheme";
 
