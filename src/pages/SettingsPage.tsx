@@ -224,7 +224,7 @@ const SettingsPage = () => {
           {/* Watch History */}
           <section className="rounded-2xl border border-border bg-card p-6 mb-6">
             <h2 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <History size={18} className="text-primary" /> Watch History
+              <History size={18} className="text-primary" /> {t("watchHistory")}
             </h2>
             <p className="text-sm text-muted-foreground mb-4">
               You have {historyItems.length} entries in your watch history.
