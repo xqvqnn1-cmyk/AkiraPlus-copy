@@ -90,10 +90,10 @@ const HeroBanner = () => {
 
             <div className="flex items-center gap-3 flex-wrap">
               <Link to={`/anime/${anime.id}`} className="flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold hover:opacity-90 transition-all glow-primary text-sm">
-                <Play size={16} fill="currentColor" /> Start Watching
+                <Play size={16} fill="currentColor" /> {t("startWatching")}
               </Link>
               <Link to={`/anime/${anime.id}`} className="flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card/60 backdrop-blur-sm text-foreground font-semibold hover:bg-card/80 transition-all border border-border/40 text-sm">
-                <Info size={16} /> Details
+                <Info size={16} /> {t("details")}
               </Link>
               <button
                 onClick={() => {
