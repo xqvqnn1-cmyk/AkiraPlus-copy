@@ -432,7 +432,7 @@ const VideoPlayer = ({
       {/* Top bar */}
       {!playingAd && (
         <div className={`absolute top-0 left-0 right-0 p-4 flex items-center gap-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
-          <Link to={`/anime/${animeSlug}`} className="p-2 rounded-lg bg-background/50 backdrop-blur-sm text-foreground hover:bg-background/70 transition-colors">
+          <Link to={`/anime/${animeSlug}`} className="p-2 rounded-xl bg-background/30 backdrop-blur-xl border border-border/20 text-foreground hover:bg-background/50 transition-all shadow-lg">
             <ChevronLeft size={20} />
           </Link>
           <div>
