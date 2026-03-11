@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import Hls from "hls.js";
 
 interface AdBreak {
   id: string;
@@ -37,7 +38,6 @@ const formatTime = (seconds: number) => {
   return `${m}:${s.toString().padStart(2, "0")}`;
 };
 
-const QUALITY_OPTIONS = ["Auto", "1080p", "720p", "480p", "360p"];
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 const VideoPlayer = ({
@@ -48,6 +48,7 @@ const VideoPlayer = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const adVideoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
@@ -61,6 +62,7 @@ const VideoPlayer = ({
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"main" | "quality" | "speed">("main");
   const [selectedQuality, setSelectedQuality] = useState("Auto");
+  const [qualityLevels, setQualityLevels] = useState<{ label: string; index: number }[]>([]);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const hideTimeout = useRef<ReturnType<typeof setTimeout>>();
   const progressSaveInterval = useRef<ReturnType<typeof setInterval>>();
@@ -75,6 +77,94 @@ const VideoPlayer = ({
 
   const hasVideo = !!videoUrl;
   const showAds = !isPremium && ads.length > 0;
+  const isHls = videoUrl?.includes(".m3u8");
+
+  // HLS setup
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !videoUrl) return;
+
+    // Cleanup previous HLS instance
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+
+    if (isHls && Hls.isSupported()) {
+      const hls = new Hls({
+        startLevel: -1, // auto
+        capLevelToPlayerSize: true,
+      });
+      hlsRef.current = hls;
+      hls.loadSource(videoUrl);
+      hls.attachMedia(video);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        const levels = data.levels.map((level, index) => ({
+          label: `${level.height}p`,
+          index,
+        }));
+        // Add auto option
+        setQualityLevels([{ label: "Auto", index: -1 }, ...levels]);
+        setSelectedQuality("Auto");
+
+        if (autoPlay) video.play().catch(() => {});
+      });
+
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+        if (hlsRef.current && hlsRef.current.autoLevelEnabled) {
+          const level = hls.levels[data.level];
+          if (level) setSelectedQuality(`Auto (${level.height}p)`);
+        }
+      });
+
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) {
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              hls.startLoad();
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              hls.recoverMediaError();
+              break;
+            default:
+              hls.destroy();
+              break;
+          }
+        }
+      });
+    } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
+      // Safari native HLS
+      video.src = videoUrl;
+      setQualityLevels([{ label: "Auto", index: -1 }]);
+      if (autoPlay) video.play().catch(() => {});
+    } else {
+      // Regular MP4 fallback
+      video.src = videoUrl;
+      setQualityLevels([{ label: "Auto", index: -1 }]);
+      if (autoPlay) video.play().catch(() => {});
+    }
+
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+  }, [videoUrl, isHls, autoPlay]);
+
+  const switchQuality = (label: string, index: number) => {
+    if (hlsRef.current) {
+      if (index === -1) {
+        hlsRef.current.currentLevel = -1; // auto
+        setSelectedQuality("Auto");
+      } else {
+        hlsRef.current.currentLevel = index;
+        setSelectedQuality(label);
+      }
+    }
+    setSettingsTab("main");
+  };
 
   const scheduleHide = useCallback(() => {
     if (hideTimeout.current) clearTimeout(hideTimeout.current);
@@ -155,16 +245,14 @@ const VideoPlayer = ({
     return () => { if (progressSaveInterval.current) clearInterval(progressSaveInterval.current); };
   }, [playing, playingAd, onProgressUpdate]);
 
-  // Check for ad triggers during playback
+  // Check for ad triggers
   useEffect(() => {
     if (!showAds || playingAd || !playing) return;
-
     const checkAd = () => {
       if (adCheckRef.current || !videoRef.current) return;
       const ct = videoRef.current.currentTime;
       for (const ad of ads) {
         if (playedAdIds.has(ad.id)) continue;
-        // Trigger if within 0.5s of the ad trigger point
         if (Math.abs(ct - ad.trigger_at_seconds) < 0.5) {
           adCheckRef.current = true;
           triggerAd(ad);
@@ -172,7 +260,6 @@ const VideoPlayer = ({
         }
       }
     };
-
     const interval = setInterval(checkAd, 250);
     return () => clearInterval(interval);
   }, [showAds, playingAd, playing, ads, playedAdIds]);
@@ -186,31 +273,23 @@ const VideoPlayer = ({
   };
 
   const handleAdEnded = () => {
-    if (currentAd) {
-      setPlayedAdIds((prev) => new Set(prev).add(currentAd.id));
-    }
+    if (currentAd) setPlayedAdIds((prev) => new Set(prev).add(currentAd.id));
     setPlayingAd(false);
     setCurrentAd(null);
     adCheckRef.current = false;
-    // Resume main video
-    if (videoRef.current) {
-      videoRef.current.play();
-    }
+    if (videoRef.current) videoRef.current.play();
   };
 
   const handleAdTimeUpdate = () => {
     if (!adVideoRef.current || !currentAd) return;
-    const remaining = Math.ceil(currentAd.duration_seconds - adVideoRef.current.currentTime);
-    setAdTimeRemaining(Math.max(0, remaining));
+    setAdTimeRemaining(Math.max(0, Math.ceil(currentAd.duration_seconds - adVideoRef.current.currentTime)));
   };
 
   const togglePlay = () => {
     if (!videoRef.current || !hasVideo || playingAd) return;
     if (playing) {
       videoRef.current.pause();
-      if (onProgressUpdate && videoRef.current.duration) {
-        onProgressUpdate(videoRef.current.currentTime, videoRef.current.duration);
-      }
+      if (onProgressUpdate && videoRef.current.duration) onProgressUpdate(videoRef.current.currentTime, videoRef.current.duration);
     } else {
       videoRef.current.play();
     }
@@ -273,13 +352,8 @@ const VideoPlayer = ({
     setSettingsTab("main");
   };
 
-  // Calculate ad marker positions as percentage of duration
   const adMarkers = showAds && duration > 0
-    ? ads.map((ad) => ({
-        id: ad.id,
-        position: (ad.trigger_at_seconds / duration) * 100,
-        played: playedAdIds.has(ad.id),
-      }))
+    ? ads.map((ad) => ({ id: ad.id, position: (ad.trigger_at_seconds / duration) * 100, played: playedAdIds.has(ad.id) }))
     : [];
 
   return (
@@ -293,10 +367,8 @@ const VideoPlayer = ({
       {hasVideo ? (
         <video
           ref={videoRef}
-          src={videoUrl}
           poster={thumbnail}
           className={`w-full h-full object-contain bg-black ${playingAd ? "hidden" : ""}`}
-          autoPlay={autoPlay}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={handleTimeUpdate}
@@ -332,7 +404,6 @@ const VideoPlayer = ({
             onError={handleAdEnded}
             playsInline
           />
-          {/* Ad overlay UI */}
           <div className="absolute top-4 right-4 z-40 flex items-center gap-2">
             <div className="px-3 py-1.5 rounded-lg bg-yellow-500 text-black text-xs font-bold flex items-center gap-1.5">
               AD · {adTimeRemaining}s
@@ -373,10 +444,7 @@ const VideoPlayer = ({
 
       {/* Center play button */}
       {!loading && !playingAd && (
-        <button
-          onClick={togglePlay}
-          className="absolute inset-0 flex items-center justify-center z-[5]"
-        >
+        <button onClick={togglePlay} className="absolute inset-0 flex items-center justify-center z-[5]">
           <div className={`p-5 rounded-full bg-primary/90 text-primary-foreground backdrop-blur-sm transition-all ${showControls && !playing ? "scale-100 opacity-100" : playing && showControls ? "scale-90 opacity-70" : "scale-90 opacity-0"}`}>
             {playing ? <Pause size={32} /> : <Play size={32} fill="currentColor" />}
           </div>
@@ -418,14 +486,16 @@ const VideoPlayer = ({
                 >
                   <ChevronLeft size={12} /> Quality
                 </button>
-                {QUALITY_OPTIONS.map((q) => (
+                {qualityLevels.map((q) => (
                   <button
-                    key={q}
-                    onClick={() => { setSelectedQuality(q); setSettingsTab("main"); }}
+                    key={q.label + q.index}
+                    onClick={() => switchQuality(q.label, q.index)}
                     className="w-full flex items-center justify-between px-4 py-2.5 text-sm text-foreground hover:bg-secondary/60 transition-colors"
                   >
-                    <span>{q}</span>
-                    {selectedQuality === q && <Check size={14} className="text-primary" />}
+                    <span>{q.label}</span>
+                    {(selectedQuality === q.label || (q.index === -1 && selectedQuality.startsWith("Auto"))) && (
+                      <Check size={14} className="text-primary" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -458,26 +528,14 @@ const VideoPlayer = ({
       {!playingAd && (
         <div className={`absolute bottom-0 left-0 right-0 p-4 transition-opacity duration-300 z-10 ${showControls ? "opacity-100" : "opacity-0"}`}>
           {/* Progress bar */}
-          <div
-            className="w-full h-1.5 bg-white/20 rounded-full mb-4 cursor-pointer group/progress relative"
-            onClick={handleSeek}
-          >
+          <div className="w-full h-1.5 bg-white/20 rounded-full mb-4 cursor-pointer group/progress relative" onClick={handleSeek}>
             <div className="absolute inset-y-0 left-0 rounded-full bg-white/20 transition-all" style={{ width: `${buffered}%` }} />
             <div className="relative h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }}>
               <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-lg opacity-0 group-hover/progress:opacity-100 transition-opacity" />
             </div>
-
-            {/* Ad markers (yellow dots) */}
             {adMarkers.map((marker) => (
-              <div
-                key={marker.id}
-                className="absolute top-1/2 -translate-y-1/2 z-10"
-                style={{ left: `${marker.position}%` }}
-                title="Ad break"
-              >
-                <div className={`w-2.5 h-2.5 rounded-full shadow-md border border-black/20 ${
-                  marker.played ? "bg-yellow-500/40" : "bg-yellow-400"
-                }`} />
+              <div key={marker.id} className="absolute top-1/2 -translate-y-1/2 z-10" style={{ left: `${marker.position}%` }} title="Ad break">
+                <div className={`w-2.5 h-2.5 rounded-full shadow-md border border-black/20 ${marker.played ? "bg-yellow-500/40" : "bg-yellow-400"}`} />
               </div>
             ))}
           </div>

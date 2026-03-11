@@ -4,6 +4,8 @@ import { Loader2 } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
 import EpisodeList from "@/components/EpisodeList";
 import AdBanner from "@/components/AdBanner";
+import CommentSection from "@/components/CommentSection";
+import PremiumBanner from "@/components/PremiumBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
@@ -199,6 +201,9 @@ const WatchPage = () => {
               onEnded={handleEnded}
             />
             <div className="mt-4">
+              <PremiumBanner />
+            </div>
+            <div className="mt-4">
               <AdBanner placement="video" />
             </div>
             <div className="mt-6">
@@ -214,6 +219,7 @@ const WatchPage = () => {
                 </p>
               )}
             </div>
+            {episodeId && <CommentSection episodeId={episodeId} />}
           </div>
 
           {/* Episode list sidebar */}
