@@ -1129,6 +1129,7 @@ const EpisodeManager = () => {
 const ScheduleManager = () => {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [animeId, setAnimeId] = useState("");
   const [title, setTitle] = useState("");
