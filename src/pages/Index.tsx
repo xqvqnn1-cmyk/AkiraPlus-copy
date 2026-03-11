@@ -98,6 +98,7 @@ const DbAnimeRow = ({ title, icon, anime, isLoading, viewAllLabel }: { title: st
 };
 
 const Index = () => {
+  const { t } = useI18n();
   const { data: allAnime = [], isLoading } = useQuery({
     queryKey: ["home_anime"],
     queryFn: async () => {
