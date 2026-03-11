@@ -4,7 +4,7 @@ import {
   Plus, Trash2, Edit, Upload, Film, Tv, LayoutDashboard,
   X, Save, Loader2, ImagePlus, Play, Clock,
   Video, Image as ImageIcon, Search, ChevronRight,
-  Layers, Calendar, Star, Globe, Sparkles,
+  Layers, Calendar, Star, Globe, Users, AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -13,10 +13,53 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import SupportManager from "@/components/admin/SupportManager";
-import PremiumManager from "@/components/admin/PremiumManager";
+import UserManager from "@/components/admin/UserManager";
 import AdManager from "@/components/admin/AdManager";
 
-type Tab = "anime" | "episodes" | "schedule" | "ads" | "premium" | "support";
+type Tab = "anime" | "episodes" | "schedule" | "ads" | "users" | "support";
+
+type ConfirmAction = {
+  title: string;
+  message: string;
+  onConfirm: () => void;
+};
+
+const InlineConfirmDialog = ({ action, onClose }: { action: ConfirmAction; onClose: () => void }) => (
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    className="fixed inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-sm"
+    onClick={onClose}
+  >
+    <motion.div
+      initial={{ scale: 0.95, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      exit={{ scale: 0.95, opacity: 0 }}
+      onClick={(e) => e.stopPropagation()}
+      className="bg-card border border-border rounded-2xl p-6 shadow-2xl max-w-sm w-full mx-4"
+    >
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-xl bg-destructive/10">
+          <AlertTriangle size={18} className="text-destructive" />
+        </div>
+        <h3 className="font-semibold text-foreground">{action.title}</h3>
+      </div>
+      <p className="text-sm text-muted-foreground mb-6">{action.message}</p>
+      <div className="flex gap-3 justify-end">
+        <button onClick={onClose} className="px-4 py-2 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+          Cancel
+        </button>
+        <button
+          onClick={() => { action.onConfirm(); onClose(); }}
+          className="px-4 py-2 rounded-xl bg-destructive text-destructive-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+        >
+          Confirm
+        </button>
+      </div>
+    </motion.div>
+  </motion.div>
+);
 
 const AdminDashboard = () => {
   const { user } = useAuth();
@@ -47,7 +90,7 @@ const AdminDashboard = () => {
     { id: "episodes", label: "Seasons & Episodes", icon: <Film size={16} /> },
     { id: "schedule", label: "Schedule", icon: <Calendar size={16} /> },
     { id: "ads", label: "Ads", icon: <Play size={16} /> },
-    { id: "premium", label: "Premium", icon: <Sparkles size={16} /> },
+    { id: "users", label: "Users", icon: <Users size={16} /> },
     { id: "support", label: "Support", icon: <Clock size={16} /> },
   ];
 
@@ -94,7 +137,7 @@ const AdminDashboard = () => {
               {tab === "episodes" && <EpisodeManager />}
               {tab === "schedule" && <ScheduleManager />}
               {tab === "ads" && <AdManager />}
-              {tab === "premium" && <PremiumManager />}
+              {tab === "users" && <UserManager />}
               {tab === "support" && <SupportManager />}
             </motion.div>
           </AnimatePresence>
@@ -135,6 +178,7 @@ const AnimeManager = () => {
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [posterPreview, setPosterPreview] = useState<string | null>(null);
   const [uploadingPoster, setUploadingPoster] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -260,6 +304,9 @@ const AnimeManager = () => {
 
   return (
     <div>
+      <AnimatePresence>
+        {confirmAction && <InlineConfirmDialog action={confirmAction} onClose={() => setConfirmAction(null)} />}
+      </AnimatePresence>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="font-display text-xl font-bold text-foreground">Anime Series</h2>
@@ -427,7 +474,7 @@ const AnimeManager = () => {
                   <h3 className="font-semibold text-foreground text-sm">{anime.title}</h3>
                   {(anime as any).featured && (
                     <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
-                      <Sparkles size={10} /> Featured
+                      <Star size={10} /> Featured
                     </span>
                   )}
                 </div>
@@ -462,13 +509,13 @@ const AnimeManager = () => {
                   }`}
                   title={(anime as any).featured ? "Remove from featured" : "Set as featured"}
                 >
-                  <Sparkles size={14} />
+                  <Star size={14} />
                 </button>
                 <button onClick={() => startEdit(anime)} className="p-2.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors" title="Edit">
                   <Edit size={14} />
                 </button>
                 <button
-                  onClick={() => { if (confirm("Delete this anime?")) deleteMutation.mutate(anime.id); }}
+                  onClick={() => setConfirmAction({ title: "Delete Anime", message: `Delete "${anime.title}"? This will remove all seasons and episodes.`, onConfirm: () => deleteMutation.mutate(anime.id) })}
                   className="p-2.5 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                   title="Delete"
                 >
@@ -488,6 +535,7 @@ const AnimeManager = () => {
 const EpisodeManager = () => {
   const queryClient = useQueryClient();
   const [selectedAnime, setSelectedAnime] = useState("");
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [selectedSeason, setSelectedSeason] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editEpisodeId, setEditEpisodeId] = useState<string | null>(null);
@@ -701,6 +749,9 @@ const EpisodeManager = () => {
 
   return (
     <div>
+      <AnimatePresence>
+        {confirmAction && <InlineConfirmDialog action={confirmAction} onClose={() => setConfirmAction(null)} />}
+      </AnimatePresence>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="font-display text-xl font-bold text-foreground">Seasons & Episodes</h2>
@@ -838,7 +889,7 @@ const EpisodeManager = () => {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (confirm(`Delete Season ${s.season_number} and all its episodes?`)) deleteSeasonMutation.mutate(s.id);
+                      setConfirmAction({ title: "Delete Season", message: `Delete Season ${s.season_number} and all its episodes?`, onConfirm: () => deleteSeasonMutation.mutate(s.id) });
                     }}
                     className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-destructive text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
                     title="Delete season"
@@ -1056,7 +1107,7 @@ const EpisodeManager = () => {
                       <Edit size={14} />
                     </button>
                     <button
-                      onClick={() => { if (confirm("Delete this episode?")) deleteEpisodeMutation.mutate(ep.id); }}
+                      onClick={() => setConfirmAction({ title: "Delete Episode", message: `Delete "${ep.title}"?`, onConfirm: () => deleteEpisodeMutation.mutate(ep.id) })}
                       className="p-2.5 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                       title="Delete"
                     >
@@ -1084,6 +1135,7 @@ const EpisodeManager = () => {
 const ScheduleManager = () => {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [animeId, setAnimeId] = useState("");
   const [title, setTitle] = useState("");
@@ -1177,6 +1229,9 @@ const ScheduleManager = () => {
 
   return (
     <div className="space-y-6">
+      <AnimatePresence>
+        {confirmAction && <InlineConfirmDialog action={confirmAction} onClose={() => setConfirmAction(null)} />}
+      </AnimatePresence>
       <div className="flex items-center justify-between">
         <h2 className="font-display text-xl font-bold text-foreground">Anime Schedule</h2>
         <button
@@ -1298,7 +1353,7 @@ const ScheduleManager = () => {
                   <Edit size={14} />
                 </button>
                 <button
-                  onClick={() => { if (confirm("Delete this schedule entry?")) deleteMutation.mutate(item.id); }}
+                  onClick={() => setConfirmAction({ title: "Delete Schedule", message: "Delete this schedule entry?", onConfirm: () => deleteMutation.mutate(item.id) })}
                   className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-destructive"
                 >
                   <Trash2 size={14} />

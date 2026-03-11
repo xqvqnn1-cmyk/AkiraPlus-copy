@@ -935,7 +935,7 @@ const AdManager = () => {
                     {formatSeconds(ad.trigger_at_seconds)}
                   </div>
                   <button
-                    onClick={() => { if (confirm("Remove this ad?")) deleteAdMutation.mutate(ad.id); }}
+                    onClick={() => { if (window.confirm("Remove this ad?")) deleteAdMutation.mutate(ad.id); }}
                     className="p-2.5 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100"
                   >
                     <Trash2 size={14} />

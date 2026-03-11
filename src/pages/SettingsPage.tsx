@@ -131,7 +131,7 @@ const SettingsPage = () => {
   });
 
   const deleteAccount = async () => {
-    if (!confirm("Are you sure you want to delete your account? This action cannot be undone.")) return;
+    if (!window.confirm("Are you sure you want to delete your account? This action cannot be undone.")) return;
     await signOut();
     toast.success("Signed out. Contact support to fully delete your account.");
     navigate("/");
