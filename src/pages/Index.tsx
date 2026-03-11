@@ -61,7 +61,7 @@ const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => {
   );
 };
 
-const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => {
+const DbAnimeRow = ({ title, icon, anime, isLoading, viewAllLabel }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean; viewAllLabel: string }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: "-60px" });
 
