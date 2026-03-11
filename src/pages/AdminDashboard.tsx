@@ -551,7 +551,7 @@ const EpisodeManager = () => {
   const [selectedSeason, setSelectedSeason] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editEpisodeId, setEditEpisodeId] = useState<string | null>(null);
-  const [form, setForm] = useState({ title: "", description: "", episode_number: "1", duration_minutes: "24" });
+  const [form, setForm] = useState({ title: "", description: "", episode_number: "1", duration_minutes: "24", skip_intro_start: "", skip_intro_end: "" });
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
