@@ -90,7 +90,7 @@ const AdminDashboard = () => {
     { id: "episodes", label: "Seasons & Episodes", icon: <Film size={16} /> },
     { id: "schedule", label: "Schedule", icon: <Calendar size={16} /> },
     { id: "ads", label: "Ads", icon: <Play size={16} /> },
-    { id: "premium", label: "Premium", icon: <Sparkles size={16} /> },
+    { id: "users", label: "Users", icon: <Users size={16} /> },
     { id: "support", label: "Support", icon: <Clock size={16} /> },
   ];
 
@@ -137,7 +137,7 @@ const AdminDashboard = () => {
               {tab === "episodes" && <EpisodeManager />}
               {tab === "schedule" && <ScheduleManager />}
               {tab === "ads" && <AdManager />}
-              {tab === "premium" && <PremiumManager />}
+              {tab === "users" && <UserManager />}
               {tab === "support" && <SupportManager />}
             </motion.div>
           </AnimatePresence>
