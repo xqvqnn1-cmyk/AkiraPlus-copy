@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Play, Plus, Check, Star, Info } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import heroBanner from "@/assets/hero-banner.jpg";
@@ -49,18 +50,27 @@ const HeroBanner = () => {
         poster_url: null,
       };
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "25%"]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
+  const contentY = useTransform(scrollYProgress, [0, 0.5], [0, -60]);
+
   const bgImage = anime.poster_url || heroBanner;
 
   return (
-    <section className="relative w-full h-[90vh] min-h-[550px] overflow-hidden">
-      <div className="absolute inset-0">
-        <img src={bgImage} alt="Featured anime" className="w-full h-full object-cover scale-105" />
+    <section ref={sectionRef} className="relative w-full h-[90vh] min-h-[550px] overflow-hidden">
+      <motion.div className="absolute inset-0" style={{ y: imgY }}>
+        <img src={bgImage} alt="Featured anime" className="w-full h-[120%] object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-background/40" />
         <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-background to-transparent" />
-      </div>
+      </motion.div>
 
-      <div className="relative container mx-auto h-full flex items-end pb-24 px-4">
+      <motion.div className="relative container mx-auto h-full flex items-end pb-24 px-4" style={{ opacity: contentOpacity, y: contentY }}>
         <div className="max-w-2xl">
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
             <div className="flex items-center gap-3 mb-5">
@@ -113,7 +123,7 @@ const HeroBanner = () => {
             </div>
           </motion.div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 };

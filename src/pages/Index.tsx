@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Play, ChevronRight, Flame, Sparkles, Trophy, Loader2 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useRef } from "react";
 
 type DbAnime = {
   id: string;
@@ -19,47 +20,62 @@ type DbAnime = {
   status: string | null;
 };
 
-const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 24 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ delay: index * 0.06, duration: 0.5, ease: "easeOut" }}
-  >
-    <Link to={`/anime/${anime.slug}`} className="group block anime-card-hover">
-      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden card-shadow">
-        {anime.poster_url ? (
-          <img src={anime.poster_url} alt={anime.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy" />
-        ) : (
-          <div className="w-full h-full bg-secondary flex items-center justify-center">
-            <Play size={24} className="text-muted-foreground" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400 flex items-end p-4">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/90 backdrop-blur-sm text-primary-foreground text-xs font-bold">
-            <Play size={11} fill="currentColor" /> Watch Now
-          </div>
-        </div>
-        {anime.status === "Airing" && (
-          <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-primary/90 backdrop-blur-sm text-primary-foreground text-[9px] font-bold uppercase tracking-widest">New</div>
-        )}
-      </div>
-      <div className="mt-3 px-0.5">
-        <h3 className="font-semibold text-sm text-foreground line-clamp-2 group-hover:text-primary transition-colors duration-300">{anime.title}</h3>
-        <p className="text-[11px] text-muted-foreground/60 mt-1 font-medium">
-          {(anime.genres || []).slice(0, 2).join(" · ")}{anime.year ? ` · ${anime.year}` : ""}
-        </p>
-      </div>
-    </Link>
-  </motion.div>
-);
+const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { once: true, margin: "-40px" });
 
-const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => (
-  <section className="py-10">
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 30, scale: 0.95 }}
+      animate={isInView ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 30, scale: 0.95 }}
+      transition={{ delay: index * 0.08, duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
+    >
+      <Link to={`/anime/${anime.slug}`} className="group block anime-card-hover">
+        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden card-shadow">
+          {anime.poster_url ? (
+            <img src={anime.poster_url} alt={anime.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy" />
+          ) : (
+            <div className="w-full h-full bg-secondary flex items-center justify-center">
+              <Play size={24} className="text-muted-foreground" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-400 flex items-end p-4">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/90 backdrop-blur-sm text-primary-foreground text-xs font-bold">
+              <Play size={11} fill="currentColor" /> Watch Now
+            </div>
+          </div>
+          {anime.status === "Airing" && (
+            <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-primary/90 backdrop-blur-sm text-primary-foreground text-[9px] font-bold uppercase tracking-widest">New</div>
+          )}
+        </div>
+        <div className="mt-3 px-0.5">
+          <h3 className="font-semibold text-sm text-foreground line-clamp-2 group-hover:text-primary transition-colors duration-300">{anime.title}</h3>
+          <p className="text-[11px] text-muted-foreground/60 mt-1 font-medium">
+            {(anime.genres || []).slice(0, 2).join(" · ")}{anime.year ? ` · ${anime.year}` : ""}
+          </p>
+        </div>
+      </Link>
+    </motion.div>
+  );
+};
+
+const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: React.ReactNode; anime: DbAnime[]; isLoading: boolean }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: true, margin: "-60px" });
+
+  return (
+  <section ref={sectionRef} className="py-10">
     <div className="container mx-auto px-4">
       <div className="flex items-center justify-between mb-7">
-        <h2 className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2.5">
+        <motion.h2
+          initial={{ opacity: 0, x: -20 }}
+          animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
+          transition={{ duration: 0.5 }}
+          className="font-display text-xl md:text-2xl font-bold text-foreground flex items-center gap-2.5"
+        >
           {icon} {title}
-        </h2>
+        </motion.h2>
         <Link to="/browse" className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors font-semibold px-3 py-1.5 rounded-lg hover:bg-primary/10">
           View All <ChevronRight size={14} />
         </Link>
@@ -77,7 +93,8 @@ const DbAnimeRow = ({ title, icon, anime, isLoading }: { title: string; icon?: R
       )}
     </div>
   </section>
-);
+  );
+};
 
 const Index = () => {
   const { data: allAnime = [], isLoading } = useQuery({
