@@ -1101,7 +1101,7 @@ const EpisodeManager = () => {
                       <Edit size={14} />
                     </button>
                     <button
-                      onClick={() => { if (confirm("Delete this episode?")) deleteEpisodeMutation.mutate(ep.id); }}
+                      onClick={() => setConfirmAction({ title: "Delete Episode", message: `Delete "${ep.title}"?`, onConfirm: () => deleteEpisodeMutation.mutate(ep.id) })}
                       className="p-2.5 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                       title="Delete"
                     >
