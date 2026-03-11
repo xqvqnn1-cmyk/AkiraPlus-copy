@@ -14,6 +14,10 @@ import WatchlistPage from "./pages/WatchlistPage";
 import AdminDashboard from "./pages/AdminDashboard";
 import SettingsPage from "./pages/SettingsPage";
 import SchedulePage from "./pages/SchedulePage";
+import FAQPage from "./pages/FAQPage";
+import TermsPage from "./pages/TermsPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import ContactPage from "./pages/ContactPage";
 import NotFound from "./pages/NotFound";
 import AniBot from "./components/AniBot";
 
@@ -37,6 +41,10 @@ const App = () => (
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/faq" element={<FAQPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/contact" element={<ContactPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           <AniBot />

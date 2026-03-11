@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Star, Play, ChevronRight } from "lucide-react";
+import { Play, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 
@@ -41,11 +41,6 @@ const DbAnimeCard = ({ anime, index }: { anime: DbAnime; index: number }) => (
         </div>
         {anime.status === "Airing" && (
           <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-wider">New</div>
-        )}
-        {anime.score && (
-          <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 rounded-md bg-background/80 backdrop-blur-sm text-xs font-semibold">
-            <Star size={10} className="text-primary fill-primary" /> {anime.score}
-          </div>
         )}
       </div>
       <div className="mt-3 px-1">

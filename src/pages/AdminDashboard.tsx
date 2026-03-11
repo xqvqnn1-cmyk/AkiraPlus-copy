@@ -12,7 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-type Tab = "anime" | "episodes" | "schedule";
+import SupportManager from "@/components/admin/SupportManager";
+
+type Tab = "anime" | "episodes" | "schedule" | "support";
 
 const AdminDashboard = () => {
   const { user } = useAuth();
@@ -42,6 +44,7 @@ const AdminDashboard = () => {
     { id: "anime", label: "Anime Series", icon: <Tv size={16} /> },
     { id: "episodes", label: "Seasons & Episodes", icon: <Film size={16} /> },
     { id: "schedule", label: "Schedule", icon: <Calendar size={16} /> },
+    { id: "support", label: "Support", icon: <Clock size={16} /> },
   ];
 
   return (
@@ -86,6 +89,7 @@ const AdminDashboard = () => {
               {tab === "anime" && <AnimeManager />}
               {tab === "episodes" && <EpisodeManager />}
               {tab === "schedule" && <ScheduleManager />}
+              {tab === "support" && <SupportManager />}
             </motion.div>
           </AnimatePresence>
         </motion.div>
@@ -335,7 +339,7 @@ const AnimeManager = () => {
                     <FormInput label="Slug (auto)" type="text" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="auto-generated" />
                     <FormInput label="Studio" type="text" value={form.studio} onChange={(e) => setForm({ ...form, studio: e.target.value })} placeholder="MAPPA" />
                     <FormInput label="Year" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} icon={<Calendar size={14} />} />
-                    <FormInput label="Score (0-10)" type="number" value={form.score} onChange={(e) => setForm({ ...form, score: e.target.value })} icon={<Star size={14} />} />
+                    
                     <FormInput label="Genres (comma-sep)" type="text" value={form.genres} onChange={(e) => setForm({ ...form, genres: e.target.value })} placeholder="Action, Fantasy" />
                     <FormInput label="Languages (comma-sep)" type="text" value={form.languages} onChange={(e) => setForm({ ...form, languages: e.target.value })} placeholder="Japanese, English" />
                     <div>
