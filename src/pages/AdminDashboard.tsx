@@ -1002,7 +1002,7 @@ const EpisodeManager = () => {
                         <label className="flex flex-col items-center justify-center w-full aspect-video rounded-xl border-2 border-dashed border-border hover:border-primary/50 cursor-pointer transition-all hover:bg-primary/5 bg-background/30">
                           <Upload size={24} className="text-muted-foreground mb-1.5" />
                           <span className="text-xs text-muted-foreground">Click to upload</span>
-                          <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM, MKV</span>
+                          <span className="text-[10px] text-muted-foreground/60 mt-0.5">MP4, WebM, MKV · Up to 40GB</span>
                           <input type="file" accept="video/*" className="hidden" onChange={(e) => {
                             const file = e.target.files?.[0] || null;
                             setVideoFile(file);
