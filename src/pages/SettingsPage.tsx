@@ -192,7 +192,7 @@ const SettingsPage = () => {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Username</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("username")}</label>
                 <input
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
