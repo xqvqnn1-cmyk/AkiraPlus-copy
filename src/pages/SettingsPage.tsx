@@ -268,7 +268,7 @@ const SettingsPage = () => {
 
           {/* Danger Zone */}
           <section className="rounded-2xl border border-destructive/30 bg-card p-6">
-            <h2 className="font-display text-lg font-bold text-destructive mb-4">Danger Zone</h2>
+            <h2 className="font-display text-lg font-bold text-destructive mb-4">{t("dangerZone")}</h2>
             <p className="text-sm text-muted-foreground mb-4">
               Deleting your account is permanent and cannot be undone.
             </p>
