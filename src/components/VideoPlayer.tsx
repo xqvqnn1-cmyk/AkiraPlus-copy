@@ -362,7 +362,7 @@ const VideoPlayer = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full aspect-video bg-black rounded-xl overflow-hidden group"
+      className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden group ring-1 ring-white/5 shadow-[0_8px_40px_hsl(0_0%_0%/0.6)]"
       onMouseMove={scheduleHide}
       onMouseLeave={() => { if (playing && !playingAd) { setShowControls(false); setShowSettings(false); } }}
     >
