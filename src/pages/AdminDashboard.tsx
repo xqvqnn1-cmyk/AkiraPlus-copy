@@ -1344,7 +1344,7 @@ const ScheduleManager = () => {
                   <Edit size={14} />
                 </button>
                 <button
-                  onClick={() => { if (confirm("Delete this schedule entry?")) deleteMutation.mutate(item.id); }}
+                  onClick={() => setConfirmAction({ title: "Delete Schedule", message: "Delete this schedule entry?", onConfirm: () => deleteMutation.mutate(item.id) })}
                   className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-destructive"
                 >
                   <Trash2 size={14} />
