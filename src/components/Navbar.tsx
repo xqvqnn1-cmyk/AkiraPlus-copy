@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings, Calendar } from "lucide-react";
+import { Search, Menu, X, User, LogOut, Shield, Star, Play, Settings } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -19,6 +19,7 @@ const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -29,6 +30,12 @@ const Navbar = () => {
     await signOut();
     navigate("/");
   };
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!searchQuery.trim()) { setSearchResults([]); return; }
@@ -53,26 +60,26 @@ const Navbar = () => {
   }, [location.pathname]);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 glass">
+    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? "glass" : "bg-transparent"}`}>
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center glow-sm">
             <span className="font-display font-bold text-primary-foreground text-sm">A+</span>
           </div>
-          <span className="font-display font-bold text-xl text-foreground hidden sm:block">
+          <span className="font-display font-bold text-xl text-foreground hidden sm:block tracking-tight">
             Akira<span className="text-primary">+</span>
           </span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-1">
           {navLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
-              className={`text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                 location.pathname === link.to
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "text-primary bg-primary/10"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
               }`}
             >
               {link.label}
@@ -80,45 +87,45 @@ const Navbar = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => setSearchOpen(!searchOpen)}
-            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all"
           >
-            <Search size={20} />
+            <Search size={18} />
           </button>
           {user ? (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-1.5">
               {isAdmin && (
-                <Link to="/admin" className="p-2 rounded-lg text-primary hover:bg-secondary transition-colors" title="Admin Dashboard">
-                  <Shield size={18} />
+                <Link to="/admin" className="p-2.5 rounded-xl text-primary hover:bg-primary/10 transition-all" title="Admin">
+                  <Shield size={16} />
                 </Link>
               )}
-              <Link to="/settings" className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Settings">
-                <Settings size={18} />
+              <Link to="/settings" className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all" title="Settings">
+                <Settings size={16} />
               </Link>
-              <span className="text-xs text-muted-foreground truncate max-w-[120px]">{user.email}</span>
+              <span className="text-xs text-muted-foreground truncate max-w-[100px] px-2">{user.email}</span>
               <button
                 onClick={handleSignOut}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                className="p-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-all"
               >
-                <LogOut size={18} />
+                <LogOut size={16} />
               </button>
             </div>
           ) : (
             <Link
               to="/login"
-              className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+              className="hidden sm:flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-all glow-sm"
             >
-              <User size={16} />
+              <User size={14} />
               Sign In
             </Link>
           )}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden p-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+            className="md:hidden p-2.5 rounded-xl text-muted-foreground hover:text-foreground transition-all"
           >
-            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
@@ -129,38 +136,38 @@ const Navbar = () => {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="border-t border-border overflow-hidden"
+            className="border-t border-border/40 overflow-hidden bg-card/80 backdrop-blur-2xl"
           >
-            <div className="container mx-auto px-4 py-3">
+            <div className="container mx-auto px-4 py-4">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
                 <input
                   autoFocus
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search anime..."
-                  className="w-full bg-secondary rounded-lg pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/50"
+                  className="w-full bg-secondary/60 rounded-xl pl-11 pr-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 outline-none focus:ring-2 focus:ring-primary/30 transition-all"
                 />
               </div>
               {searchQuery.trim() && (
-                <div className="mt-2 rounded-xl bg-card border border-border overflow-hidden shadow-lg">
+                <div className="mt-3 rounded-2xl bg-card border border-border overflow-hidden elevated-shadow">
                   {searching ? (
-                    <div className="px-4 py-6 text-center text-sm text-muted-foreground">Searching...</div>
+                    <div className="px-4 py-8 text-center text-sm text-muted-foreground">Searching...</div>
                   ) : searchResults.length === 0 ? (
-                    <div className="px-4 py-6 text-center text-sm text-muted-foreground">No results found</div>
+                    <div className="px-4 py-8 text-center text-sm text-muted-foreground">No results found</div>
                   ) : (
                     <div className="flex flex-col">
                       {searchResults.map((anime) => (
                         <Link
                           key={anime.id}
                           to={`/anime/${anime.slug}`}
-                          className="flex items-center gap-3 px-4 py-3 hover:bg-secondary transition-colors"
+                          className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 transition-colors"
                         >
                           {anime.poster_url ? (
-                            <img src={anime.poster_url} alt={anime.title} className="w-10 h-14 rounded-md object-cover flex-shrink-0" />
+                            <img src={anime.poster_url} alt={anime.title} className="w-10 h-14 rounded-lg object-cover flex-shrink-0" />
                           ) : (
-                            <div className="w-10 h-14 rounded-md bg-secondary flex items-center justify-center flex-shrink-0">
+                            <div className="w-10 h-14 rounded-lg bg-secondary flex items-center justify-center flex-shrink-0">
                               <Play size={12} className="text-muted-foreground" />
                             </div>
                           )}
@@ -171,7 +178,7 @@ const Navbar = () => {
                             </p>
                           </div>
                           {anime.score && (
-                            <div className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                            <div className="flex items-center gap-1 text-xs font-bold text-foreground bg-secondary/60 px-2 py-1 rounded-lg">
                               <Star size={10} className="text-primary fill-primary" />
                               {anime.score}
                             </div>
@@ -193,18 +200,18 @@ const Navbar = () => {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="md:hidden border-t border-border overflow-hidden"
+            className="md:hidden border-t border-border/40 overflow-hidden bg-card/90 backdrop-blur-2xl"
           >
-            <div className="px-4 py-4 flex flex-col gap-2">
+            <div className="px-4 py-4 flex flex-col gap-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
                   to={link.to}
                   onClick={() => setMobileOpen(false)}
-                  className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-4 py-3 rounded-xl text-sm font-medium transition-all ${
                     location.pathname === link.to
                       ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-secondary"
+                      : "text-muted-foreground hover:bg-secondary/50"
                   }`}
                 >
                   {link.label}
@@ -212,12 +219,12 @@ const Navbar = () => {
               ))}
               {user ? (
                 <>
-                  <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-muted-foreground hover:bg-secondary text-sm font-medium">
+                  <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium">
                     <Settings size={16} /> Settings
                   </Link>
                   <button
                     onClick={() => { handleSignOut(); setMobileOpen(false); }}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-muted-foreground hover:bg-secondary text-sm font-medium mt-2"
+                    className="flex items-center gap-2 px-4 py-3 rounded-xl text-muted-foreground hover:bg-secondary/50 text-sm font-medium mt-1"
                   >
                     <LogOut size={16} /> Sign Out
                   </button>
@@ -226,7 +233,7 @@ const Navbar = () => {
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium mt-2"
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold mt-1"
                 >
                   <User size={16} /> Sign In
                 </Link>
